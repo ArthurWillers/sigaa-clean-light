@@ -556,13 +556,18 @@
       pushItem(link.textContent, cat, () => link.click());
     }
 
-    // 3. Menu lateral e botões da Turma Virtual
+    // 3. Menu lateral e menu superior (RichFaces) da Turma Virtual
     for (const itemDiv of document.querySelectorAll("#barraEsquerda .itemMenu")) {
       const link = itemDiv.closest("a");
       if (!link) continue;
       const panel = itemDiv.closest(".rich-panelbar-interior")?.previousElementSibling;
       const sec = (panel?.textContent || "").trim();
       pushItem(itemDiv.textContent, sec ? `Turma · ${sec}` : "Turma Virtual", () => link.click());
+    }
+
+    for (const rfItem of document.querySelectorAll("#formMenuDrop .rich-menu-item[id]")) {
+      const labelEl = rfItem.querySelector(".rich-menu-item-label") || rfItem;
+      pushItem(labelEl.textContent, "Turma Virtual", () => rfItem.click());
     }
 
     for (const btn of document.querySelectorAll("#formAcoesTurma button, #formAcoesTurma a")) {
@@ -830,10 +835,22 @@
     });
   };
 
-  const findTurmaMenuLink = (doc, keyword) => {
+  const findTurmaMenuAction = (doc, keyword) => {
     const candidates = doc.querySelectorAll('#barraEsquerda a[onclick*="jsfcljs"], #formMenu a[onclick*="jsfcljs"]');
     for (const a of candidates) {
-      if (normalizeText(a.textContent).includes(keyword)) return a;
+      if (normalizeText(a.textContent).includes(keyword)) {
+        const form = a.closest("form");
+        const params = parseJsfCljsParams(a.getAttribute("onclick"));
+        if (form && Object.keys(params).length) return { form, params };
+      }
+    }
+    const rfCandidates = doc.querySelectorAll("#formMenuDrop .rich-menu-item[id]");
+    for (const item of rfCandidates) {
+      if (normalizeText(item.textContent).includes(keyword)) {
+        const form = item.closest("form");
+        const id = item.getAttribute("id");
+        if (form && id) return { form, params: { [id]: id } };
+      }
     }
     return null;
   };
@@ -976,19 +993,31 @@
     });
     const cellTooltips = bodyCells.map(extractCellTooltip);
 
+    const dedupeVal = (raw) => {
+      const parts = raw.split(/\s+/).filter(Boolean);
+      if (parts.length === 2 && parts[0] === parts[1]) return parts[0];
+      return raw;
+    };
+
     const pairs = headers
       .map((h, i) => ({
         label: h,
-        value: values[i] ?? "-",
+        value: dedupeVal(values[i] ?? "-"),
         tooltip: tooltips[i] || cellTooltips[i] || "",
       }))
       .filter((p) => p.label && !/^(matr[ií]cula|nome)$/i.test(p.label));
 
-    const hasMultipleUnits = new Set(
+    const hasSemesters = pairs.some((p) => /^\d+[º°]?\s*Semestre/i.test(p.label));
+    const hasMultipleUnits = hasSemesters || new Set(
       pairs.map((p) => (/^Unid\.\s*(\d+)/i.exec(p.label) || [])[1]).filter(Boolean),
     ).size > 1;
 
     const shortLabel = (label) => {
+      if (/^Exame\s*·\s*Nota$/i.test(label)) return "Exame";
+      if (/^M[ée]dia\s+Anual$/i.test(label)) return "Média";
+      if (/^\d+[º°]?\s*Semestre\s*·\s*/i.test(label)) {
+        return label.replace(/^(\d+)[º°]?\s*Semestre\s*·\s*/i, "S$1 ").trim();
+      }
       if (!hasMultipleUnits) {
         return label.replace(/^Unid\.\s*\d+\s*·\s*/i, "").trim();
       }
@@ -997,17 +1026,26 @@
 
     const isFilled = (val) => val && val !== "-" && val !== "--" && /\d/.test(val);
     const isMetaCol = (label) => /^(falta|sit\.?|situa)/i.test(label);
-    const isSummaryCol = (label) => /^(?:unid\.\s*\d+\s*·\s*)?(nota|resultado|reposi[cç][aã]o|recupera[cç][aã]o)$/i.test(label);
+    const isSummaryCol = (label) => /^(?:(?:unid\.\s*\d+|\d+[º°]?\s*semestre|exame)\s*·\s*)?(nota|resultado|m[ée]dia\s+anual|reposi[cç][aã]o|recupera[cç][aã]o)$/i.test(label);
 
     const evalPairs = pairs.filter(
-      (p) => !isMetaCol(p.label) && !isSummaryCol(p.label) && !/^unid\.\s*\d+$/i.test(p.label),
+      (p) => !isMetaCol(p.label) && !isSummaryCol(p.label) && !/^(?:unid\.\s*\d+|\d+[º°]?\s*semestre)$/i.test(p.label),
     );
     const filledEvals = evalPairs.filter((p) => isFilled(p.value));
     const resultPair = pairs.find((p) => /^resultado$/i.test(p.label) && isFilled(p.value))
+      || pairs.find((p) => /^m[ée]dia\s+anual$/i.test(p.label) && isFilled(p.value))
       || pairs.find((p) => /(?:^|\s·\s*)nota$/i.test(p.label) && isFilled(p.value));
 
     let summaryText = "Notas: --";
-    if (evalPairs.length) {
+    if (hasSemesters) {
+      const semSummaries = pairs.filter((p) => /^\d+[º°]?\s*Semestre\s*·\s*Nota$/i.test(p.label));
+      const parts = semSummaries.map((p) => {
+        const sNum = (/^(\d+)/.exec(p.label) || [])[1];
+        return `S${sNum}: ${isFilled(p.value) ? p.value : "-"}`;
+      });
+      if (resultPair) parts.push(`Res: ${resultPair.value}`);
+      if (parts.length) summaryText = parts.join(" · ");
+    } else if (evalPairs.length) {
       const shown = evalPairs
         .slice(0, 5)
         .map((p) => `${shortLabel(p.label)}: ${isFilled(p.value) ? p.value : "-"}`);
@@ -1136,7 +1174,10 @@
       };
       const fmtBr = (n) => n.toFixed(1).replace(".", ",");
       const nfsaPair = course.grades.pairs.find((p) => /^resultado$/i.test(p.label) && parseBrNum(p.value) !== null)
-        || course.grades.pairs.find((p) => /(?:^|\s·\s*)nota$/i.test(p.label) && parseBrNum(p.value) !== null);
+        || course.grades.pairs.find((p) => /^m[ée]dia\s+anual$/i.test(p.label) && parseBrNum(p.value) !== null)
+        || (course.grades.pairs.filter((p) => /(?:^|\s·\s*)nota$/i.test(p.label)).length === 1
+          ? course.grades.pairs.find((p) => /(?:^|\s·\s*)nota$/i.test(p.label) && parseBrNum(p.value) !== null)
+          : null);
 
       const renderCalcResult = (box, nfsa) => {
         if (nfsa === null || nfsa < 0 || nfsa > 10) {
@@ -1211,6 +1252,37 @@
       };
 
       const computeFromFormula = (pairs) => {
+        const semNotas = pairs.filter((p) => /^\d+[º°]?\s*Semestre\s*·\s*Nota$/i.test(p.label));
+        if (semNotas.length >= 2) {
+          const semGrades = semNotas.map((sn) => {
+            const official = parseBrNum(sn.value);
+            if (official !== null) return official;
+            const prefix = (/^(\d+[º°]?\s*Semestre)/i.exec(sn.label) || [])[1];
+            const semEvals = pairs.filter(
+              (p) => p.label.startsWith(`${prefix} · `) && !/·\s*Nota$/i.test(p.label),
+            );
+            if (!semEvals.length) return 0;
+            const sum = semEvals.reduce((acc, p) => acc + (parseBrNum(p.value) ?? 0), 0);
+            const maxVals = semEvals
+              .map((p) => {
+                const mm = /M[áa]x:\s*([0-9]+(?:[.,][0-9]+)?)/i.exec(p.tooltip || "");
+                return mm ? parseBrNum(mm[1]) : null;
+              })
+              .filter((n) => n !== null);
+            const isSemSum = maxVals.length > 0 && maxVals.some((m) => m < 10) && sum <= 10;
+            return isSemSum ? sum : sum / semEvals.length;
+          });
+          const annual = semGrades[0] * 0.4 + semGrades[1] * 0.6;
+          return {
+            value: annual,
+            formula: "(S1 * 0,4) + (S2 * 0,6)",
+            isSum: false,
+            sumMax: null,
+            s1Closed: parseBrNum(semNotas[0]?.value),
+            s2Closed: parseBrNum(semNotas[1]?.value),
+          };
+        }
+
         const notaCol = pairs.find((p) => /(?:^|\s·\s*)nota$/i.test(p.label));
         const tip = notaCol?.tooltip || "";
         const m = /C[áa]lculo:\s*([^\n]+)/i.exec(tip);
@@ -1295,6 +1367,12 @@
         if (formulaResult.isSum && formulaResult.sumMax !== null && formulaResult.sumMax < 9.99) {
           const rest10 = Math.max(0, 10 - formulaResult.sumMax);
           calc.textContent += ` · Cadastrado: ${fmtBr(formulaResult.sumMax)}/10,0 (faltam ${fmtBr(rest10)} pts a distribuir).`;
+        }
+        if (formulaResult.s1Closed !== null && formulaResult.s2Closed === null) {
+          const needS2 = Math.max(0, (7 - formulaResult.s1Closed * 0.4) / 0.6);
+          calc.textContent += needS2 <= 10
+            ? ` · Precisa de ${fmtBr(needS2)} no 2º Semestre para passar direto.`
+            : ` · Com S1 ${fmtBr(formulaResult.s1Closed)}, nem 10,0 no 2º Semestre atinge média 7,0.`;
         }
         secGrades.appendChild(calc);
       }
@@ -1522,24 +1600,16 @@
         const avaDoc = new DOMParser().parseFromString(avaRes.html, "text/html");
         const avaProgress = parseAvaProgress(avaDoc);
 
-        const freqLink = findTurmaMenuLink(avaDoc, "frequencia");
-        const notasLink = findTurmaMenuLink(avaDoc, "ver notas");
+        const freqAction = findTurmaMenuAction(avaDoc, "frequencia");
+        const notasAction = findTurmaMenuAction(avaDoc, "ver notas");
 
-        const freqPromise = (() => {
-          if (!freqLink) return Promise.resolve(null);
-          const fForm = freqLink.closest("form");
-          const fParams = parseJsfCljsParams(freqLink.getAttribute("onclick"));
-          if (!fForm || !Object.keys(fParams).length) return Promise.resolve(null);
-          return postJsfForm(avaDoc, fForm, fParams, signal);
-        })();
+        const freqPromise = freqAction
+          ? postJsfForm(avaDoc, freqAction.form, freqAction.params, signal)
+          : Promise.resolve(null);
 
-        const notasPromise = (() => {
-          if (!notasLink) return Promise.resolve(null);
-          const nForm = notasLink.closest("form");
-          const nParams = parseJsfCljsParams(notasLink.getAttribute("onclick"));
-          if (!nForm || !Object.keys(nParams).length) return Promise.resolve(null);
-          return postJsfForm(avaDoc, nForm, nParams, signal).catch(() => null);
-        })();
+        const notasPromise = notasAction
+          ? postJsfForm(avaDoc, notasAction.form, notasAction.params, signal).catch(() => null)
+          : Promise.resolve(null);
 
         const [freqRes, notasResParallel] = await Promise.all([freqPromise, notasPromise]);
         let attendance = freqRes ? parseAttendanceReport(freqRes.html) : null;
@@ -1548,14 +1618,10 @@
         // Fallback sequencial se o ViewState paralelo não retornou a tabela de notas
         if ((!grades || !grades.pairs?.length) && freqRes) {
           const nextDoc = new DOMParser().parseFromString(freqRes.html, "text/html");
-          const nextNotasLink = findTurmaMenuLink(nextDoc, "ver notas");
-          if (nextNotasLink) {
-            const nForm = nextNotasLink.closest("form");
-            const nParams = parseJsfCljsParams(nextNotasLink.getAttribute("onclick"));
-            if (nForm && Object.keys(nParams).length) {
-              const notasRes = await postJsfForm(nextDoc, nForm, nParams, signal);
-              grades = parseGradesReport(notasRes.html);
-            }
+          const nextNotasAction = findTurmaMenuAction(nextDoc, "ver notas");
+          if (nextNotasAction) {
+            const notasRes = await postJsfForm(nextDoc, nextNotasAction.form, nextNotasAction.params, signal);
+            grades = parseGradesReport(notasRes.html);
           }
         }
 
@@ -1699,6 +1765,262 @@
   };
 
   /* ========================================================================
+     5b. Padronização da Turma Virtual (Menu Superior -> Barra Lateral)
+     ======================================================================== */
+
+  const TV_SIDEBAR_STORAGE_KEY = "sg_tv_sidebar_open_group";
+
+  const cleanupConvertedSidebar = () => {
+    const existing = document.getElementById("sg-barraEsquerda");
+    if (existing) existing.remove();
+    if (document.body) document.body.classList.remove("sg-converted-sidebar");
+  };
+
+  const enhanceTopMenuToSidebar = () => {
+    if (!document.body) return;
+    const formDrop = document.getElementById("formMenuDrop");
+    const menuDrop = document.getElementById("menuDropDown");
+    const nativeSidebar = document.getElementById("barraEsquerda");
+
+    if (!formDrop || !menuDrop || nativeSidebar || !settings.enabled || !settings.enableCss) {
+      cleanupConvertedSidebar();
+      return;
+    }
+
+    document.body.classList.add("sg-converted-sidebar");
+    if (document.getElementById("sg-barraEsquerda")) return;
+
+    const toolbarItems = menuDrop.querySelectorAll("td.rich-toolbar-item > .rich-ddmenu-label");
+    if (!toolbarItems.length) return;
+
+    const groups = [];
+    for (const ddLabel of toolbarItems) {
+      const decor = ddLabel.querySelector(".rich-label-text-decor");
+      const titleCell = decor?.querySelector("td") || decor;
+      const title = titleCell?.textContent?.replace(/\s+/g, " ").trim();
+      if (!title) continue;
+
+      const iconImg = decor?.querySelector("img");
+      const iconSrc = iconImg && !/spacer\.gif/i.test(iconImg.src) ? iconImg.src : "";
+
+      const itemNodes = ddLabel.querySelectorAll(".rich-menu-item[id]");
+      const items = [];
+      for (const itemEl of itemNodes) {
+        if (itemEl.classList.contains("rich-menu-item-disabled")) continue;
+        const labelEl = itemEl.querySelector(".rich-menu-item-label");
+        const label = (labelEl || itemEl).textContent.replace(/\s+/g, " ").trim();
+        if (!label) continue;
+        const itemIconImg = itemEl.querySelector(".rich-menu-item-icon img");
+        const itemIconSrc = itemIconImg && !/spacer\.gif/i.test(itemIconImg.src) ? itemIconImg.src : "";
+        items.push({ id: itemEl.id, label, iconSrc: itemIconSrc });
+      }
+
+      if (items.length) {
+        groups.push({ title, iconSrc, items });
+      }
+    }
+
+    if (!groups.length) return;
+
+    let savedGroup = "";
+    try {
+      savedGroup = sessionStorage.getItem(TV_SIDEBAR_STORAGE_KEY) || "";
+    } catch {
+      savedGroup = "";
+    }
+    const defaultTitle = groups.some((g) => g.title === savedGroup) ? savedGroup : groups[0].title;
+
+    const aside = document.createElement("aside");
+    aside.id = "sg-barraEsquerda";
+    aside.className = "sg-tv-sidebar";
+    aside.setAttribute("aria-label", "Menu da Turma Virtual");
+
+    const topTitle = document.createElement("div");
+    topTitle.className = "sg-tv-sb-title";
+    topTitle.textContent = "Menu Turma Virtual";
+    aside.appendChild(topTitle);
+
+    const groupEls = [];
+
+    for (const group of groups) {
+      const section = document.createElement("div");
+      section.className = "sg-tv-sb-group";
+      if (group.title === defaultTitle) section.classList.add("is-open");
+
+      const headerBtn = document.createElement("button");
+      headerBtn.type = "button";
+      headerBtn.className = "sg-tv-sb-header";
+
+      if (group.iconSrc) {
+        const img = document.createElement("img");
+        img.src = group.iconSrc;
+        img.alt = "";
+        img.width = 16;
+        img.height = 16;
+        headerBtn.appendChild(img);
+      }
+
+      const titleSpan = document.createElement("span");
+      titleSpan.textContent = group.title;
+      headerBtn.appendChild(titleSpan);
+
+      const list = document.createElement("div");
+      list.className = "sg-tv-sb-list";
+
+      for (const item of group.items) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "sg-tv-sb-item";
+
+        const labelSpan = document.createElement("span");
+        labelSpan.textContent = item.label;
+        btn.appendChild(labelSpan);
+
+        btn.addEventListener("click", () => {
+          try {
+            sessionStorage.setItem(TV_SIDEBAR_STORAGE_KEY, group.title);
+          } catch {}
+          const realItem = document.getElementById(item.id);
+          if (realItem) realItem.click();
+        });
+
+        list.appendChild(btn);
+      }
+
+      headerBtn.addEventListener("click", () => {
+        const wasOpen = section.classList.contains("is-open");
+        for (const g of groupEls) g.classList.remove("is-open");
+        if (!wasOpen) {
+          section.classList.add("is-open");
+          try {
+            sessionStorage.setItem(TV_SIDEBAR_STORAGE_KEY, group.title);
+          } catch {}
+        }
+      });
+
+      section.appendChild(headerBtn);
+      section.appendChild(list);
+      aside.appendChild(section);
+      groupEls.push(section);
+    }
+
+    document.body.appendChild(aside);
+  };
+
+  const fixPortalForumTables = () => {
+    const tables = document.querySelectorAll("#forum-portal table");
+    for (const table of tables) {
+      if (table.dataset.sgColsFixed) continue;
+      const headRow = table.querySelector("thead tr");
+      const bodyRows = Array.from(table.querySelectorAll("tbody tr")).filter(
+        (tr) => tr.querySelectorAll("td").length > 1
+      );
+      if (!headRow || !bodyRows.length) continue;
+
+      const isCellEmpty = (cell) =>
+        !cell.textContent.replace(/\u00a0/g, "").trim() &&
+        !cell.querySelector("img, a, input, button, svg");
+
+      // Remove coluna extra completamente vazia no final do tbody/thead
+      while (bodyRows.every((tr) => tr.lastElementChild && isCellEmpty(tr.lastElementChild))) {
+        for (const tr of bodyRows) tr.lastElementChild.remove();
+        if (headRow.lastElementChild && isCellEmpty(headRow.lastElementChild)) {
+          headRow.lastElementChild.remove();
+        }
+      }
+
+      // Alinha contagem de colunas do thead com o tbody (remove th vazio ou reduz colspan)
+      const maxBodyCols = Math.max(
+        ...bodyRows.map((tr) =>
+          Array.from(tr.children).reduce((s, c) => s + (parseInt(c.getAttribute("colspan") || "1", 10) || 1), 0)
+        )
+      );
+      let headCols = Array.from(headRow.children).reduce(
+        (s, c) => s + (parseInt(c.getAttribute("colspan") || "1", 10) || 1),
+        0
+      );
+
+      while (headCols > maxBodyCols && headRow.lastElementChild) {
+        const last = headRow.lastElementChild;
+        const span = parseInt(last.getAttribute("colspan") || "1", 10) || 1;
+        if (span > 1) {
+          const newSpan = Math.max(1, span - (headCols - maxBodyCols));
+          last.setAttribute("colspan", String(newSpan));
+          headCols -= span - newSpan;
+        } else if (isCellEmpty(last)) {
+          last.remove();
+          headCols -= 1;
+        } else {
+          break;
+        }
+      }
+
+      table.dataset.sgColsFixed = "1";
+    }
+  };
+
+  const enhanceVerTurmasAnteriores = () => {
+    const portal = document.getElementById("turmas-portal");
+    if (!portal || portal.dataset.sgPastMoved) return;
+    for (const child of Array.from(portal.children)) {
+      if (child.tagName === "TABLE") continue;
+      const text = (child.textContent || "").toLowerCase();
+      if (text.includes("ver turmas anteriores") && child.querySelector("a")) {
+        child.classList.add("sg-ver-turmas-anteriores");
+        portal.parentNode.insertBefore(child, portal.nextSibling);
+        portal.dataset.sgPastMoved = "1";
+        break;
+      }
+    }
+  };
+
+  const enhanceQuickSwitchVinculo = () => {
+    const links = document.querySelectorAll('a[href*="escolhaVinculo.do"][href*="dispatch=listar"]:not([data-sg-vinculo])');
+    for (const link of links) {
+      link.dataset.sgVinculo = "1";
+      link.addEventListener("click", async (e) => {
+        if (!settings.enabled || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+        e.preventDefault();
+        if (link.dataset.sgSwitching) return;
+        link.dataset.sgSwitching = "1";
+        const prevOpacity = link.style.opacity;
+        const prevCursor = link.style.cursor;
+        link.style.opacity = "0.6";
+        link.style.cursor = "wait";
+        try {
+          const { html, url: finalUrl } = await fetchDecoded(link.href);
+          const doc = new DOMParser().parseFromString(html, "text/html");
+          const rows = Array.from(doc.querySelectorAll(".tabela-selecao-vinculo tbody tr, table.listagem tbody tr"));
+          const vinculos = [];
+          const seenHref = new Set();
+          for (const tr of rows) {
+            const a = tr.querySelector('a[href*="escolhaVinculo.do"][href*="dispatch=escolher"]');
+            if (!a) continue;
+            const href = a.getAttribute("href");
+            if (!href || seenHref.has(href)) continue;
+            seenHref.add(href);
+            vinculos.push({
+              href: new URL(href, finalUrl || link.href).href,
+              selected: tr.classList.contains("selecionado"),
+            });
+          }
+          const others = vinculos.filter((v) => !v.selected);
+          if (vinculos.length === 2 && others.length === 1) {
+            window.location.href = others[0].href;
+            return;
+          }
+        } catch {
+          // Fallback para a página padrão
+        }
+        link.style.opacity = prevOpacity;
+        link.style.cursor = prevCursor;
+        delete link.dataset.sgSwitching;
+        window.location.href = link.href;
+      });
+    }
+  };
+
+  /* ========================================================================
      6. Orquestração & Configurações
      ======================================================================== */
 
@@ -1706,8 +2028,13 @@
     syncPortalNews();
     if (!settings.enabled || isPrintablePage()) {
       syncCss(false);
+      cleanupConvertedSidebar();
       return;
     }
+    enhanceTopMenuToSidebar();
+    enhanceVerTurmasAnteriores();
+    enhanceQuickSwitchVinculo();
+    fixPortalForumTables();
     enhanceDropdownBounds();
     hideEmptyPortalPanels();
     if (settings.enableAcademicPanel) {
