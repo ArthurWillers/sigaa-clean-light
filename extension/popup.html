@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <title>SIG Clean</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header class="sg-pop-head">
+    <span class="sg-pop-title">SIG Clean</span>
+    <span class="sg-pop-ver">v0.5</span>
+  </header>
+
+  <main class="sg-pop-body">
+    <label class="sg-pop-row sg-pop-master">
+      <span>Ativar SIG Clean</span>
+      <input type="checkbox" id="enabled">
+    </label>
+
+    <div class="sg-pop-divider"></div>
+
+    <div id="subOptions" class="sg-pop-group">
+      <label class="sg-pop-row">
+        <span>Tema visual (CSS)</span>
+        <input type="checkbox" id="enableCss">
+      </label>
+      <label class="sg-pop-row">
+        <span>Notas e Frequência no Portal</span>
+        <input type="checkbox" id="enableAcademicPanel">
+      </label>
+      <label class="sg-pop-row">
+        <span>Coleta automática (30 min)</span>
+        <input type="checkbox" id="autoSync">
+      </label>
+      <label class="sg-pop-row">
+        <span>Ocultar notícias/tutoriais</span>
+        <input type="checkbox" id="hideNews">
+      </label>
+      <label class="sg-pop-row">
+        <span>Drag &amp; Drop de arquivos</span>
+        <input type="checkbox" id="enableFileDrop">
+      </label>
+      <label class="sg-pop-row">
+        <span>Calendário popover</span>
+        <input type="checkbox" id="enableCalendar">
+      </label>
+      <label class="sg-pop-row">
+        <span>Legenda de horários</span>
+        <input type="checkbox" id="enableSchedule">
+      </label>
+      <label class="sg-pop-row">
+        <span>Busca no menu (Ctrl+K)</span>
+        <input type="checkbox" id="enableQuickSearch">
+      </label>
+    </div>
+  </main>
+
+  <footer class="sg-pop-foot">
+    CSS aplica na hora; widgets recarregue com F5.
+  </footer>
+
+  <script src="popup.js"></script>
+</body>
+</html>

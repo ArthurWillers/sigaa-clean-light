@@ -1,0 +1,1771 @@
+(() => {
+  const DEFAULTS = {
+    enabled: true,
+    enableCss: true,
+    enableAcademicPanel: true,
+    autoSync: true,
+    hideNews: true,
+    enableFileDrop: true,
+    enableCalendar: true,
+    enableSchedule: true,
+    enableQuickSearch: true,
+  };
+
+  let settings = { ...DEFAULTS };
+  let domInitialized = false;
+
+  const CSS_LINK_ID = "sg-clean-css";
+
+  const isPrintablePage = () => {
+    const path = (window.location.pathname || "").toLowerCase();
+    if (
+      !path.includes("/ava/") &&
+      /(relatorio|atestado|historico|declaracao|comprovante|imprimir)/.test(path)
+    ) {
+      return true;
+    }
+
+    if (
+      document.querySelector(
+        "#relatorio, #relatorio-container, #relatorio-cabecalho, #relatorio-rodape, #cabecalhoRelatorio, #imprimir, #relatorio_cabecalho",
+      )
+    ) {
+      return true;
+    }
+
+    for (const el of document.querySelectorAll(
+      'a[onclick*="window.print"], input[onclick*="window.print"], button[onclick*="window.print"], img[src*="imprimir"]',
+    )) {
+      if (!el.closest("#formAcoesTurma, #cabecalho, #barraEsquerda, #barraDireita")) {
+        return true;
+      }
+    }
+
+    return false;
+  };
+
+  const syncCss = (active) => {
+    const shouldApply = active && !isPrintablePage();
+    const existing = document.getElementById(CSS_LINK_ID);
+    if (shouldApply) {
+      if (existing) return;
+      let node;
+      if (typeof SG_INLINE_CSS === "string") {
+        node = document.createElement("style");
+        node.textContent = SG_INLINE_CSS;
+      } else {
+        node = document.createElement("link");
+        node.rel = "stylesheet";
+        node.href = chrome.runtime.getURL("sigaa.css");
+      }
+      node.id = CSS_LINK_ID;
+      (document.head || document.documentElement).appendChild(node);
+    } else if (existing) {
+      existing.remove();
+    }
+  };
+
+  const MONTHS = [
+    "Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho",
+    "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro",
+  ];
+  const WEEKDAYS = ["D", "S", "T", "Q", "Q", "S", "S"];
+
+  const formatFileSize = (bytes) => {
+    if (bytes < 1024 * 1024) {
+      return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+    }
+    return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+  };
+
+  /* ========================================================================
+     1. Drag & Drop para input[type="file"]
+     ======================================================================== */
+
+  const enhanceFileInputs = () => {
+    const inputs = document.querySelectorAll('input[type="file"]:not([data-sg-enhanced])');
+    for (const fileInput of inputs) {
+      if (!fileInput.parentNode) continue;
+      fileInput.dataset.sgEnhanced = "1";
+
+      const zone = document.createElement("div");
+      zone.className = "sg-file-drop";
+      zone.innerHTML = `
+        <div class="sg-file-prompt">Arraste um arquivo aqui ou <span>clique para selecionar</span></div>
+        <div class="sg-file-meta">
+          <span class="sg-file-name">Nenhum arquivo selecionado</span>
+          <button type="button" class="sg-file-clear">Remover</button>
+        </div>
+      `;
+
+      const nameEl = zone.querySelector(".sg-file-name");
+      const clearBtn = zone.querySelector(".sg-file-clear");
+
+      const syncFileState = () => {
+        const file = fileInput.files?.[0];
+        if (file) {
+          nameEl.textContent = `${file.name} (${formatFileSize(file.size)})`;
+          zone.classList.add("has-file");
+        } else {
+          nameEl.textContent = "Nenhum arquivo selecionado";
+          zone.classList.remove("has-file");
+        }
+      };
+
+      clearBtn.addEventListener("click", (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        fileInput.value = "";
+        fileInput.dispatchEvent(new Event("change", { bubbles: true }));
+      });
+
+      fileInput.classList.add("sg-file-hidden");
+      fileInput.parentNode.insertBefore(zone, fileInput);
+      zone.appendChild(fileInput);
+
+      zone.addEventListener("click", (e) => {
+        if (e.target !== fileInput && e.target !== clearBtn) {
+          fileInput.click();
+        }
+      });
+
+      fileInput.addEventListener("change", syncFileState);
+
+      for (const ev of ["dragenter", "dragover"]) {
+        zone.addEventListener(ev, (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          zone.classList.add("is-dragover");
+        });
+      }
+
+      for (const ev of ["dragleave", "drop"]) {
+        zone.addEventListener(ev, (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          zone.classList.remove("is-dragover");
+        });
+      }
+
+      zone.addEventListener("drop", (e) => {
+        const files = e.dataTransfer?.files;
+        if (!files || !files.length) return;
+        const dt = new DataTransfer();
+        dt.items.add(files[0]);
+        fileInput.files = dt.files;
+        fileInput.dispatchEvent(new Event("change", { bubbles: true }));
+      });
+
+      syncFileState();
+    }
+  };
+
+  /* ========================================================================
+     2. Calendário Popover para jscalendar-DB (DD/MM/YYYY)
+     ======================================================================== */
+
+  let popover = null;
+  let activeInput = null;
+  let activeTrigger = null;
+  let viewYear = new Date().getFullYear();
+  let viewMonth = new Date().getMonth();
+
+  const pad2 = (n) => String(n).padStart(2, "0");
+
+  const parseBrDate = (str) => {
+    const m = /^\s*(\d{2})\/(\d{2})\/(\d{4})\s*$/.exec(str || "");
+    if (!m) return null;
+    const day = Number(m[1]);
+    const month = Number(m[2]) - 1;
+    const year = Number(m[3]);
+    const d = new Date(year, month, day);
+    if (d.getFullYear() !== year || d.getMonth() !== month || d.getDate() !== day) {
+      return null;
+    }
+    return d;
+  };
+
+  const formatBrDate = (d) => `${pad2(d.getDate())}/${pad2(d.getMonth() + 1)}/${d.getFullYear()}`;
+
+  const setInputDate = (input, value) => {
+    input.value = value;
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    input.dispatchEvent(new Event("change", { bubbles: true }));
+  };
+
+  const closePopover = () => {
+    if (!popover) return;
+    popover.classList.remove("is-open");
+    activeInput = null;
+    activeTrigger = null;
+  };
+
+  const ensurePopover = () => {
+    if (popover) return popover;
+
+    popover = document.createElement("div");
+    popover.className = "sg-cal-popover";
+    popover.setAttribute("role", "dialog");
+    popover.setAttribute("aria-label", "Seletor de data");
+
+    const head = document.createElement("div");
+    head.className = "sg-cal-head";
+
+    const prevBtn = document.createElement("button");
+    prevBtn.type = "button";
+    prevBtn.className = "sg-cal-nav";
+    prevBtn.textContent = "‹";
+    prevBtn.title = "Mês anterior";
+
+    const nextBtn = document.createElement("button");
+    nextBtn.type = "button";
+    nextBtn.className = "sg-cal-nav";
+    nextBtn.textContent = "›";
+    nextBtn.title = "Próximo mês";
+
+    const selects = document.createElement("div");
+    selects.className = "sg-cal-selects";
+
+    const monthSel = document.createElement("select");
+    MONTHS.forEach((name, idx) => {
+      const opt = document.createElement("option");
+      opt.value = String(idx);
+      opt.textContent = name;
+      monthSel.appendChild(opt);
+    });
+
+    const yearSel = document.createElement("select");
+    const maxYear = new Date().getFullYear() + 10;
+    for (let y = 1940; y <= maxYear; y++) {
+      const opt = document.createElement("option");
+      opt.value = String(y);
+      opt.textContent = String(y);
+      yearSel.appendChild(opt);
+    }
+
+    selects.appendChild(monthSel);
+    selects.appendChild(yearSel);
+    head.appendChild(prevBtn);
+    head.appendChild(selects);
+    head.appendChild(nextBtn);
+
+    const weekdays = document.createElement("div");
+    weekdays.className = "sg-cal-weekdays";
+    for (const wd of WEEKDAYS) {
+      const s = document.createElement("span");
+      s.textContent = wd;
+      weekdays.appendChild(s);
+    }
+
+    const grid = document.createElement("div");
+    grid.className = "sg-cal-grid";
+
+    const foot = document.createElement("div");
+    foot.className = "sg-cal-foot";
+
+    const clearAction = document.createElement("button");
+    clearAction.type = "button";
+    clearAction.className = "sg-cal-action is-muted";
+    clearAction.textContent = "Limpar";
+
+    const todayAction = document.createElement("button");
+    todayAction.type = "button";
+    todayAction.className = "sg-cal-action";
+    todayAction.textContent = "Hoje";
+
+    foot.appendChild(clearAction);
+    foot.appendChild(todayAction);
+
+    popover.appendChild(head);
+    popover.appendChild(weekdays);
+    popover.appendChild(grid);
+    popover.appendChild(foot);
+    document.body.appendChild(popover);
+
+    const renderGrid = () => {
+      monthSel.value = String(viewMonth);
+      yearSel.value = String(viewYear);
+      grid.innerHTML = "";
+
+      const now = new Date();
+      const selected = activeInput ? parseBrDate(activeInput.value) : null;
+      const firstWeekday = new Date(viewYear, viewMonth, 1).getDay();
+      const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
+      const prevMonthDays = new Date(viewYear, viewMonth, 0).getDate();
+      const totalCells = Math.ceil((firstWeekday + daysInMonth) / 7) * 7;
+
+      for (let i = 0; i < totalCells; i++) {
+        const cellDate = new Date(viewYear, viewMonth, i - firstWeekday + 1);
+        const isOutside = i < firstWeekday || i >= firstWeekday + daysInMonth;
+
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "sg-cal-day";
+        btn.textContent = String(
+          i < firstWeekday
+            ? prevMonthDays - firstWeekday + i + 1
+            : cellDate.getDate(),
+        );
+
+        if (isOutside) btn.classList.add("is-outside");
+
+        if (
+          cellDate.getFullYear() === now.getFullYear() &&
+          cellDate.getMonth() === now.getMonth() &&
+          cellDate.getDate() === now.getDate()
+        ) {
+          btn.classList.add("is-today");
+        }
+
+        if (
+          selected &&
+          cellDate.getFullYear() === selected.getFullYear() &&
+          cellDate.getMonth() === selected.getMonth() &&
+          cellDate.getDate() === selected.getDate()
+        ) {
+          btn.classList.add("is-selected");
+        }
+
+        btn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          if (!activeInput) return;
+          setInputDate(activeInput, formatBrDate(cellDate));
+          closePopover();
+        });
+
+        grid.appendChild(btn);
+      }
+    };
+
+    popover._render = renderGrid;
+
+    prevBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      viewMonth -= 1;
+      if (viewMonth < 0) {
+        viewMonth = 11;
+        viewYear -= 1;
+      }
+      renderGrid();
+    });
+
+    nextBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      viewMonth += 1;
+      if (viewMonth > 11) {
+        viewMonth = 0;
+        viewYear += 1;
+      }
+      renderGrid();
+    });
+
+    monthSel.addEventListener("change", () => {
+      viewMonth = Number(monthSel.value);
+      renderGrid();
+    });
+
+    yearSel.addEventListener("change", () => {
+      viewYear = Number(yearSel.value);
+      renderGrid();
+    });
+
+    clearAction.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (!activeInput) return;
+      setInputDate(activeInput, "");
+      closePopover();
+    });
+
+    todayAction.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (!activeInput) return;
+      setInputDate(activeInput, formatBrDate(new Date()));
+      closePopover();
+    });
+
+    document.addEventListener("click", (e) => {
+      if (!popover.classList.contains("is-open")) return;
+      if (popover.contains(e.target) || activeTrigger?.contains(e.target)) return;
+      closePopover();
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") closePopover();
+    });
+
+    return popover;
+  };
+
+  const openPopoverFor = (input, trigger) => {
+    const pop = ensurePopover();
+    if (activeInput === input && pop.classList.contains("is-open")) {
+      closePopover();
+      return;
+    }
+
+    activeInput = input;
+    activeTrigger = trigger;
+
+    const baseDate = parseBrDate(input.value) || new Date();
+    viewYear = baseDate.getFullYear();
+    viewMonth = baseDate.getMonth();
+
+    pop._render();
+    pop.classList.add("is-open");
+
+    const rect = input.getBoundingClientRect();
+    const popRect = pop.getBoundingClientRect();
+    let top = rect.bottom + 6;
+    let left = rect.left;
+
+    if (top + popRect.height > window.innerHeight - 8) {
+      top = Math.max(8, rect.top - popRect.height - 6);
+    }
+    if (left + popRect.width > window.innerWidth - 8) {
+      left = Math.max(8, window.innerWidth - popRect.width - 8);
+    }
+
+    pop.style.top = `${top}px`;
+    pop.style.left = `${left}px`;
+  };
+
+  const enhanceCalendars = () => {
+    const imgs = document.querySelectorAll('img[src*="calendar.gif"][onclick*="_popUpCalendar"]:not([data-sg-enhanced])');
+    for (const img of imgs) {
+      const onclickAttr = img.getAttribute("onclick") || "";
+      const match = /getElementById\(['"]([^'"]+)['"]\)/.exec(onclickAttr);
+      if (!match) continue;
+
+      const targetInput = document.getElementById(match[1]);
+      if (!targetInput) continue;
+
+      img.dataset.sgEnhanced = "1";
+      img.style.display = "none";
+
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "sg-cal-btn";
+      btn.title = "Selecionar data";
+      btn.setAttribute("aria-label", "Abrir calendário");
+      btn.innerHTML = `
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="2" y="3" width="12" height="11"></rect>
+          <path d="M5 1.75V4M11 1.75V4M2 6.5h12"></path>
+        </svg>
+      `;
+
+      btn.addEventListener("click", (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        openPopoverFor(targetInput, btn);
+      });
+
+      img.parentNode.insertBefore(btn, img.nextSibling);
+    }
+  };
+
+  /* ========================================================================
+     3. Decodificador discreto de horários SIGAA (ex: 4N1234 -> Qua · Noite (1–4º))
+     ======================================================================== */
+
+  const DAY_NAMES = {
+    2: "Seg",
+    3: "Ter",
+    4: "Qua",
+    5: "Qui",
+    6: "Sex",
+    7: "Sáb",
+  };
+  const SHIFT_NAMES = {
+    M: "Manhã",
+    T: "Tarde",
+    N: "Noite",
+  };
+
+  const formatSlotRange = (slots) => {
+    const nums = slots.split("").map(Number);
+    if (nums.length <= 1) return slots;
+    const isContiguous = nums.every((n, i) => i === 0 || n === nums[i - 1] + 1);
+    return isContiguous ? `${nums[0]}–${nums[nums.length - 1]}` : nums.join(",");
+  };
+
+  const decodeScheduleCode = (code) => {
+    const m = /^([2-7]+)([MTN])([1-6]+)$/.exec(code);
+    if (!m) return null;
+    const days = [...new Set(m[1].split(""))].map((d) => DAY_NAMES[d]).join(", ");
+    const shift = SHIFT_NAMES[m[2]];
+    const slots = formatSlotRange(m[3]);
+    return `${days} · ${shift} (${slots}º)`;
+  };
+
+  const enhanceScheduleCodes = () => {
+    const cells = document.querySelectorAll("td.info:not([data-sg-schedule])");
+    for (const cell of cells) {
+      cell.dataset.sgSchedule = "1";
+      const text = cell.textContent || "";
+      const matches = text.match(/\b[2-7]+[MTN][1-6]+\b/g);
+      if (!matches || !matches.length) continue;
+
+      const decoded = [...new Set(matches)].map(decodeScheduleCode).filter(Boolean);
+      if (!decoded.length) continue;
+
+      const hint = document.createElement("div");
+      hint.className = "sg-schedule-hint";
+      hint.textContent = decoded.join(" | ");
+      hint.title = `Horário decodificado (${matches.join(", ")})`;
+      cell.appendChild(hint);
+    }
+  };
+
+  /* ========================================================================
+     4. Busca Rápida Global (Disciplinas, Tarefas, Turma Virtual e Menu) via Ctrl+K
+     ======================================================================== */
+
+  let cmdBackdrop = null;
+  let cmdInitialized = false;
+
+  const normalizeText = (str) =>
+    (str || "")
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase();
+
+  const collectCommandItems = () => {
+    const items = [];
+    const seen = new Set();
+    const pushItem = (label, category, action) => {
+      const cleanLabel = (label || "").replace(/\s+/g, " ").trim();
+      if (!cleanLabel) return;
+      const key = `${category}::${cleanLabel}`;
+      if (seen.has(key)) return;
+      seen.add(key);
+      items.push({ label: cleanLabel, category, action });
+    };
+
+    // 1. Disciplinas no Portal do Discente
+    for (const a of document.querySelectorAll("#turmas-portal td.descricao a")) {
+      pushItem(a.textContent, "Disciplina", () => a.click());
+    }
+
+    // 2. Tarefas e Atividades no Portal do Discente
+    for (const row of document.querySelectorAll("#avaliacao-portal tbody tr")) {
+      const link = row.querySelector("a");
+      if (!link) continue;
+      const dateText = (row.children[1]?.textContent || "").replace(/\s+/g, " ").trim();
+      const cat = dateText ? `Tarefa · ${dateText}` : "Tarefa";
+      pushItem(link.textContent, cat, () => link.click());
+    }
+
+    // 3. Menu lateral e botões da Turma Virtual
+    for (const itemDiv of document.querySelectorAll("#barraEsquerda .itemMenu")) {
+      const link = itemDiv.closest("a");
+      if (!link) continue;
+      const panel = itemDiv.closest(".rich-panelbar-interior")?.previousElementSibling;
+      const sec = (panel?.textContent || "").trim();
+      pushItem(itemDiv.textContent, sec ? `Turma · ${sec}` : "Turma Virtual", () => link.click());
+    }
+
+    for (const btn of document.querySelectorAll("#formAcoesTurma button, #formAcoesTurma a")) {
+      const title = btn.getAttribute("title") || btn.textContent;
+      if (title) pushItem(title, "Turma Virtual", () => btn.click());
+    }
+
+    // 4. Tópicos de aula na Turma Virtual
+    for (const titleEl of document.querySelectorAll(".topico-aula .titulo")) {
+      pushItem(titleEl.textContent, "Tópico da Aula", () => {
+        titleEl.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+    }
+
+    // 5. Atalhos do cabeçalho (Módulos, Caixa Postal, Menu Discente, etc.)
+    for (const a of document.querySelectorAll("#menu-usuario a, #sair-sistema a")) {
+      pushItem(a.textContent, "Atalho", () => a.click());
+    }
+
+    // 6. Menu principal (JSCookMenu #menu-dropdown)
+    const menuRoot = document.getElementById("menu-dropdown");
+    if (menuRoot) {
+      const categoryMap = {};
+      for (const td of menuRoot.querySelectorAll("td.ThemeOfficeMainItem")) {
+        const onmouseover = td.getAttribute("onmouseover") || "";
+        const match = /'(cmSubMenuID\d+)'/.exec(onmouseover);
+        const label = (td.textContent || "").trim();
+        if (match && label) {
+          categoryMap[match[1]] = label;
+        }
+      }
+
+      for (const tr of menuRoot.querySelectorAll("tr.ThemeOfficeMenuItem")) {
+        const textEl = tr.querySelector(".ThemeOfficeMenuItemText");
+        const label = (textEl?.textContent || "").trim();
+        if (!label) continue;
+        const subMenu = tr.closest(".ThemeOfficeSubMenu");
+        const category = (subMenu && categoryMap[subMenu.id]) || "Menu";
+        pushItem(label, category, () => {
+          for (const type of ["mousedown", "mouseup", "click"]) {
+            tr.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true }));
+          }
+        });
+      }
+    }
+
+    return items;
+  };
+
+  const initQuickSearch = () => {
+    if (cmdInitialized) return;
+    cmdInitialized = true;
+
+    cmdBackdrop = document.createElement("div");
+    cmdBackdrop.className = "sg-cmd-backdrop";
+    cmdBackdrop.innerHTML = `
+      <div class="sg-cmd-box" role="dialog" aria-label="Busca rápida no SIGAA">
+        <input type="text" class="sg-cmd-input" placeholder="Buscar disciplina, tarefa, turma, menu (ex: notas, cálculo)...">
+        <div class="sg-cmd-list"></div>
+      </div>
+    `;
+    document.body.appendChild(cmdBackdrop);
+
+    const input = cmdBackdrop.querySelector(".sg-cmd-input");
+    const list = cmdBackdrop.querySelector(".sg-cmd-list");
+    let filtered = [];
+    let activeIdx = 0;
+
+    const closeCmd = () => {
+      cmdBackdrop.classList.remove("is-open");
+    };
+
+    const renderList = () => {
+      const q = normalizeText(input.value.trim());
+      const all = collectCommandItems();
+      filtered = q
+        ? all.filter((it) => normalizeText(`${it.label} ${it.category}`).includes(q))
+        : all.slice(0, 25);
+
+      activeIdx = 0;
+      list.innerHTML = "";
+
+      if (!filtered.length) {
+        const empty = document.createElement("div");
+        empty.className = "sg-cmd-empty";
+        empty.textContent = "Nenhuma opção encontrada nesta página";
+        list.appendChild(empty);
+        return;
+      }
+
+      filtered.slice(0, 30).forEach((item, idx) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "sg-cmd-item" + (idx === 0 ? " is-active" : "");
+        btn.innerHTML = `
+          <span></span>
+          <span class="sg-cmd-cat"></span>
+        `;
+        btn.children[0].textContent = item.label;
+        btn.children[1].textContent = item.category;
+
+        btn.addEventListener("click", () => {
+          closeCmd();
+          item.action();
+        });
+        list.appendChild(btn);
+      });
+    };
+
+    const updateActive = () => {
+      const buttons = list.querySelectorAll(".sg-cmd-item");
+      buttons.forEach((b, i) => {
+        b.classList.toggle("is-active", i === activeIdx);
+      });
+      buttons[activeIdx]?.scrollIntoView({ block: "nearest" });
+    };
+
+    input.addEventListener("input", renderList);
+
+    input.addEventListener("keydown", (e) => {
+      const count = Math.min(filtered.length, 30);
+      if (e.key === "ArrowDown" && count > 0) {
+        e.preventDefault();
+        activeIdx = (activeIdx + 1) % count;
+        updateActive();
+      } else if (e.key === "ArrowUp" && count > 0) {
+        e.preventDefault();
+        activeIdx = (activeIdx - 1 + count) % count;
+        updateActive();
+      } else if (e.key === "Enter" && filtered[activeIdx]) {
+        e.preventDefault();
+        const item = filtered[activeIdx];
+        closeCmd();
+        item.action();
+      } else if (e.key === "Escape") {
+        e.preventDefault();
+        closeCmd();
+      }
+    });
+
+    cmdBackdrop.addEventListener("click", (e) => {
+      if (e.target === cmdBackdrop) closeCmd();
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        if (!settings.enabled || !settings.enableQuickSearch) return;
+        e.preventDefault();
+        if (cmdBackdrop.classList.contains("is-open")) {
+          closeCmd();
+        } else {
+          input.value = "";
+          renderList();
+          cmdBackdrop.classList.add("is-open");
+          setTimeout(() => input.focus(), 0);
+        }
+      }
+    });
+  };
+
+  /* ========================================================================
+     5. Frequência Semântica & Painel de Notas/Frequência por Turma
+     ======================================================================== */
+
+  const ACAD_CACHE_KEY = "sg_academic_cache";
+  let acadAbort = null;
+  let acadBackdrop = null;
+
+  const loadAcadCache = (cb) => {
+    if (typeof chrome !== "undefined" && chrome.storage?.local) {
+      chrome.storage.local.get([ACAD_CACHE_KEY], (res) => cb(res?.[ACAD_CACHE_KEY] || null));
+      return;
+    }
+    try {
+      const raw = localStorage.getItem(ACAD_CACHE_KEY);
+      cb(raw ? JSON.parse(raw) : null);
+    } catch {
+      cb(null);
+    }
+  };
+
+  const saveAcadCache = (cache) => {
+    if (typeof chrome !== "undefined" && chrome.storage?.local) {
+      chrome.storage.local.set({ [ACAD_CACHE_KEY]: cache });
+      return;
+    }
+    try {
+      localStorage.setItem(ACAD_CACHE_KEY, JSON.stringify(cache));
+    } catch {
+      // ignore quota errors
+    }
+  };
+
+  const enhanceAttendanceTable = () => {
+    const center = document.querySelector(".ui-layout-center");
+    if (!center) return;
+    const text = normalizeText(center.textContent || "");
+    if (!text.includes("mapa de frequencias") && !text.includes("presencas registradas")) return;
+
+    for (const td of center.querySelectorAll("table.listagem td:not([data-sg-att]), table.listing td:not([data-sg-att])")) {
+      td.dataset.sgAtt = "1";
+      const val = normalizeText(td.textContent || "");
+      if (val === "presente") {
+        td.classList.add("sg-att-present");
+      } else if (val.includes("falta")) {
+        td.classList.add("sg-att-absent");
+      }
+    }
+  };
+
+  const fetchDecoded = async (url, options = {}) => {
+    const res = await fetch(url, {
+      credentials: "include",
+      cache: "no-store",
+      redirect: "follow",
+      ...options,
+    });
+    const buf = await res.arrayBuffer();
+    const ct = res.headers.get("content-type") || "";
+    const charsetMatch = /charset=([^;\s]+)/i.exec(ct);
+    const charset = charsetMatch ? charsetMatch[1].toLowerCase() : "utf-8";
+    let html = "";
+    try {
+      html = new TextDecoder(charset).decode(buf);
+    } catch {
+      html = new TextDecoder("utf-8").decode(buf);
+    }
+    if (/verTelaLogin\.do|name=["']loginForm["']/i.test(html)) {
+      throw new Error("Sessão do SIGAA expirou. Faça login novamente.");
+    }
+    if (!res.ok) {
+      throw new Error(`HTTP ${res.status}`);
+    }
+    return { html, url: res.url };
+  };
+
+  const parseJsfCljsParams = (onclick) => {
+    const params = {};
+    const m = /jsfcljs\s*\([^,]+,\s*\{([\s\S]*?)\}\s*,/i.exec(onclick || "");
+    if (!m) return params;
+    for (const pair of m[1].matchAll(/'([^']+)'\s*:\s*'([^']*)'/g)) {
+      params[pair[1]] = pair[2];
+    }
+    return params;
+  };
+
+  const postJsfForm = async (doc, formEl, extraParams, signal) => {
+    const actionAttr = formEl.getAttribute("action") || window.location.pathname;
+    const actionUrl = new URL(actionAttr, window.location.origin).toString();
+    const body = new URLSearchParams();
+
+    for (const input of formEl.querySelectorAll('input[type="hidden"]')) {
+      const name = input.getAttribute("name");
+      if (name) body.set(name, input.getAttribute("value") || "");
+    }
+    for (const [k, v] of Object.entries(extraParams || {})) {
+      body.set(k, v == null ? "" : String(v));
+    }
+
+    return fetchDecoded(actionUrl, {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8" },
+      body,
+      signal,
+    });
+  };
+
+  const findTurmaMenuLink = (doc, keyword) => {
+    const candidates = doc.querySelectorAll('#barraEsquerda a[onclick*="jsfcljs"], #formMenu a[onclick*="jsfcljs"]');
+    for (const a of candidates) {
+      if (normalizeText(a.textContent).includes(keyword)) return a;
+    }
+    return null;
+  };
+
+  const buildTrAvalTooltips = (doc) => {
+    const map = new Map();
+    const trAval = doc.getElementById("trAval");
+    if (!trAval) return map;
+
+    let unid = 1;
+    let evals = [];
+
+    for (const th of Array.from(trAval.children).filter((el) => el.tagName === "TH" || el.tagName === "TD")) {
+      const id = th.getAttribute("id") || "";
+      if (id.startsWith("aval_")) {
+        const suffix = id.slice(5);
+        const abrev = (doc.getElementById(`abrevAval_${suffix}`)?.getAttribute("value") || th.textContent || "").trim();
+        const den = (doc.getElementById(`denAval_${suffix}`)?.getAttribute("value") || "").trim();
+        const notaMax = (doc.getElementById(`notaAval_${suffix}`)?.getAttribute("value") || "").trim();
+        const pesoRaw = (doc.getElementById(`pesoAval_${suffix}`)?.getAttribute("value") || "").trim();
+        const tipo = (doc.getElementById(`tipoUnid${unid}`)?.getAttribute("value") || "").trim().toUpperCase();
+
+        const parts = [];
+        if (den) parts.push(den);
+        else if (abrev) parts.push(abrev);
+        if (notaMax) parts.push(`Máx: ${notaMax}`);
+        if (tipo === "P" && pesoRaw) parts.push(`Peso: ${pesoRaw}`);
+        if (parts.length) map.set(th, parts.join(" · "));
+
+        evals.push({
+          abrev: abrev || th.textContent.trim(),
+          peso: Number(pesoRaw.replace(",", ".")) || 1,
+        });
+      } else if (id === "unid" || /^(nota)$/i.test((th.textContent || "").trim())) {
+        const tipo = (doc.getElementById(`tipoUnid${unid}`)?.getAttribute("value") || "").trim().toUpperCase();
+        if (evals.length) {
+          let methodLabel = "";
+          let formula = "";
+          if (tipo === "P") {
+            const somaPesos = evals.reduce((s, e) => s + e.peso, 0);
+            methodLabel = "Média Ponderada";
+            formula = `(${evals.map((e) => `(${e.abrev} * ${e.peso})`).join(" + ")})/${somaPesos}`;
+          } else if (tipo === "A") {
+            methodLabel = "Média Aritmética";
+            formula = `(${evals.map((e) => e.abrev).join(" + ")})/${evals.length}`;
+          } else if (tipo === "S") {
+            methodLabel = "Soma das Notas";
+            formula = evals.map((e) => e.abrev).join(" + ");
+          }
+          if (methodLabel && formula) {
+            map.set(th, `Método de Avaliação: ${methodLabel}\nCálculo: ${formula}`);
+          }
+        }
+        unid += 1;
+        evals = [];
+      }
+    }
+
+    return map;
+  };
+
+  const extractThTooltip = (doc, th, trAvalMap) => {
+    if (trAvalMap?.has(th)) return trAvalMap.get(th);
+    const direct = (th.getAttribute("title") || th.querySelector("[title]")?.getAttribute("title") || "").trim();
+    if (direct) return direct;
+    return "";
+  };
+
+  const parseGradesReport = (html) => {
+    const doc = new DOMParser().parseFromString(html, "text/html");
+    const table = doc.querySelector("table.tabelaRelatorio");
+    if (!table) return { pairs: [], summaryText: "Nenhuma nota lançada." };
+
+    const trAvalMap = buildTrAvalTooltips(doc);
+    const isCell = (el) => el.tagName === "TH" || el.tagName === "TD";
+    const headRows = Array.from(table.querySelectorAll("thead tr"));
+    let headers = [];
+    let tooltips = [];
+
+    if (headRows.length === 1) {
+      const cells = Array.from(headRows[0].children).filter(isCell);
+      headers = cells.map((th) => (th.textContent || "").replace(/\s+/g, " ").trim());
+      tooltips = cells.map((th) => extractThTooltip(doc, th, trAvalMap));
+    } else if (headRows.length >= 2) {
+      const grid = [];
+      const tipGrid = [];
+      headRows.forEach((tr, r) => {
+        grid[r] = grid[r] || [];
+        tipGrid[r] = tipGrid[r] || [];
+        let col = 0;
+        for (const th of Array.from(tr.children).filter(isCell)) {
+          while (grid[r][col] !== undefined) col++;
+          const txt = (th.textContent || "").replace(/\s+/g, " ").trim();
+          const tip = extractThTooltip(doc, th, trAvalMap);
+          const rs = Number(th.getAttribute("rowspan") || 1);
+          const cs = Number(th.getAttribute("colspan") || 1);
+          for (let dr = 0; dr < rs; dr++) {
+            grid[r + dr] = grid[r + dr] || [];
+            tipGrid[r + dr] = tipGrid[r + dr] || [];
+            for (let dc = 0; dc < cs; dc++) {
+              grid[r + dr][col + dc] = txt;
+              if (tip) tipGrid[r + dr][col + dc] = tip;
+            }
+          }
+          col += cs;
+        }
+      });
+      const totalCols = Math.max(...grid.map((row) => row.length));
+      const lastIdx = grid.length - 1;
+      for (let c = 0; c < totalCols; c++) {
+        const top = grid[0]?.[c] || "";
+        const bot = grid[lastIdx]?.[c] || "";
+        headers.push(top && bot && bot !== top ? `${top} · ${bot}` : (bot || top));
+        tooltips.push(tipGrid[lastIdx]?.[c] || tipGrid[0]?.[c] || "");
+      }
+    }
+
+    const extractCellTooltip = (td) => {
+      if (!td) return "";
+      const direct = (td.getAttribute("title") || td.querySelector("[title]")?.getAttribute("title") || "").trim();
+      if (direct) return direct;
+      const tipEl = td.querySelector(".tooltip, [class*='tooltip'], [id*='tooltip']");
+      if (tipEl?.textContent?.trim()) return tipEl.textContent.replace(/\s+/g, " ").trim();
+      const onm = td.getAttribute("onmouseover") || td.querySelector("[onmouseover]")?.getAttribute("onmouseover") || "";
+      const m = /['"]([^'"]*(?:M[ée]todo|C[áa]lculo)[^'"]*)['"]/i.exec(onm);
+      if (m) return m[1].trim();
+      const sib = td.nextElementSibling;
+      if (sib && sib.tagName === "INPUT" && sib.type === "hidden" && /(?:M[ée]todo|C[áa]lculo)/i.test(sib.value || "")) {
+        return sib.value.trim();
+      }
+      return "";
+    };
+
+    const bodyRow = table.querySelector("tbody tr");
+    const bodyCells = bodyRow ? Array.from(bodyRow.children).filter(isCell) : [];
+    const values = bodyCells.map((td) => {
+      const clone = td.cloneNode(true);
+      clone.querySelectorAll(".tooltip, [class*='tooltip'], [id*='tooltip']").forEach((el) => el.remove());
+      return (clone.textContent || "").replace(/\s+/g, " ").trim();
+    });
+    const cellTooltips = bodyCells.map(extractCellTooltip);
+
+    const pairs = headers
+      .map((h, i) => ({
+        label: h,
+        value: values[i] ?? "-",
+        tooltip: tooltips[i] || cellTooltips[i] || "",
+      }))
+      .filter((p) => p.label && !/^(matr[ií]cula|nome)$/i.test(p.label));
+
+    const hasMultipleUnits = new Set(
+      pairs.map((p) => (/^Unid\.\s*(\d+)/i.exec(p.label) || [])[1]).filter(Boolean),
+    ).size > 1;
+
+    const shortLabel = (label) => {
+      if (!hasMultipleUnits) {
+        return label.replace(/^Unid\.\s*\d+\s*·\s*/i, "").trim();
+      }
+      return label.replace(/^Unid\.\s*(\d+)\s*·\s*/i, "U$1 ").trim();
+    };
+
+    const isFilled = (val) => val && val !== "-" && val !== "--" && /\d/.test(val);
+    const isMetaCol = (label) => /^(falta|sit\.?|situa)/i.test(label);
+    const isSummaryCol = (label) => /^(?:unid\.\s*\d+\s*·\s*)?(nota|resultado|reposi[cç][aã]o|recupera[cç][aã]o)$/i.test(label);
+
+    const evalPairs = pairs.filter(
+      (p) => !isMetaCol(p.label) && !isSummaryCol(p.label) && !/^unid\.\s*\d+$/i.test(p.label),
+    );
+    const filledEvals = evalPairs.filter((p) => isFilled(p.value));
+    const resultPair = pairs.find((p) => /^resultado$/i.test(p.label) && isFilled(p.value))
+      || pairs.find((p) => /(?:^|\s·\s*)nota$/i.test(p.label) && isFilled(p.value));
+
+    let summaryText = "Notas: --";
+    if (evalPairs.length) {
+      const shown = evalPairs
+        .slice(0, 5)
+        .map((p) => `${shortLabel(p.label)}: ${isFilled(p.value) ? p.value : "-"}`);
+      if (resultPair && (filledEvals.length > 1 || resultPair.value !== filledEvals[0]?.value)) {
+        shown.push(`Res: ${resultPair.value}`);
+      }
+      summaryText = shown.join(" · ");
+    } else if (resultPair) {
+      summaryText = `${shortLabel(resultPair.label)}: ${resultPair.value}`;
+    }
+
+    const chMatch = /\((\d+)\s*h\)/i.exec(doc.body?.textContent || "");
+    const courseHours = chMatch ? Number(chMatch[1]) : null;
+
+    return { pairs, summaryText, courseHours };
+  };
+
+  const parseAvaProgress = (doc) => {
+    const text = (doc.body?.textContent || "").replace(/\s+/g, " ");
+    const m = /Aulas\s*\(Ministradas\/Total\)\s*:\s*(\d+)\s*\/\s*(\d+)/i.exec(text);
+    if (!m) return { taughtClasses: null, totalClasses: null };
+    return { taughtClasses: Number(m[1]), totalClasses: Number(m[2]) };
+  };
+
+  const parseAttendanceReport = (html) => {
+    const doc = new DOMParser().parseFromString(html, "text/html");
+    const table = doc.querySelector(".ui-layout-center table.listagem, .ui-layout-center table.listing, table.listagem, table.listing");
+    const entries = [];
+    let absences = 0;
+
+    if (table) {
+      for (const tr of table.querySelectorAll("tbody tr")) {
+        const tds = tr.querySelectorAll("td");
+        if (tds.length < 2) continue;
+        const date = (tds[0].textContent || "").replace(/\s+/g, " ").trim();
+        const status = (tds[1].textContent || "").replace(/\s+/g, " ").trim();
+        if (!date && !status) continue;
+        entries.push({ date, status });
+        const fm = /(\d+)\s*falta/i.exec(status);
+        if (fm) absences += Number(fm[1]);
+      }
+    }
+
+    const bodyText = (doc.body?.textContent || "").replace(/\s+/g, " ");
+    const pctMatch = /Porcentagem de Frequ[eê]ncia[^:]*:\s*(\d+(?:[.,]\d+)?)\s*%/i.exec(bodyText);
+    const presMatch = /Presen[cç]as Registradas\s*:\s*(\d+)/i.exec(bodyText);
+    const totalMatch = /(?:Carga Hor[aá]ria|Total de Aulas|Aulas Ministradas)[^:]*:\s*(\d+)/i.exec(bodyText);
+
+    const percent = pctMatch ? Number(pctMatch[1].replace(",", ".")) : null;
+    const presences = presMatch ? Number(presMatch[1]) : null;
+    const total = totalMatch ? Number(totalMatch[1]) : null;
+
+    return { entries, absences, percent, presences, total };
+  };
+
+  const ensureAcadModal = () => {
+    if (acadBackdrop) return acadBackdrop;
+
+    acadBackdrop = document.createElement("div");
+    acadBackdrop.className = "sg-acad-backdrop";
+    acadBackdrop.innerHTML = `
+      <div class="sg-acad-modal" role="dialog" aria-label="Notas e Frequência">
+        <div class="sg-acad-modal-head">
+          <span class="sg-acad-modal-title"></span>
+          <button type="button" class="sg-acad-modal-close" aria-label="Fechar">×</button>
+        </div>
+        <div class="sg-acad-modal-body"></div>
+      </div>
+    `;
+    document.body.appendChild(acadBackdrop);
+
+    const closeModal = () => acadBackdrop.classList.remove("is-open");
+    acadBackdrop.querySelector(".sg-acad-modal-close").addEventListener("click", closeModal);
+    acadBackdrop.addEventListener("click", (e) => {
+      if (e.target === acadBackdrop) closeModal();
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && acadBackdrop.classList.contains("is-open")) closeModal();
+    });
+
+    return acadBackdrop;
+  };
+
+  const openAcadModal = (course) => {
+    const backdrop = ensureAcadModal();
+    backdrop.querySelector(".sg-acad-modal-title").textContent = course.name;
+    const body = backdrop.querySelector(".sg-acad-modal-body");
+    body.innerHTML = "";
+
+    // Seção 1: Notas
+    const secGrades = document.createElement("div");
+    secGrades.className = "sg-acad-section";
+    secGrades.innerHTML = "<h5>Notas (Turma Virtual)</h5>";
+
+    if (course.grades?.pairs?.length) {
+      const tbl = document.createElement("table");
+      tbl.className = "sg-acad-table";
+      const thead = document.createElement("thead");
+      const trH = document.createElement("tr");
+      const tbody = document.createElement("tbody");
+      const trB = document.createElement("tr");
+
+      for (const pair of course.grades.pairs) {
+        const th = document.createElement("th");
+        th.textContent = pair.label;
+        if (pair.tooltip) {
+          th.title = pair.tooltip;
+          th.classList.add("sg-acad-has-tip");
+        }
+        const td = document.createElement("td");
+        td.textContent = pair.value;
+        trH.appendChild(th);
+        trB.appendChild(td);
+      }
+      thead.appendChild(trH);
+      tbody.appendChild(trB);
+      tbl.appendChild(thead);
+      tbl.appendChild(tbody);
+      secGrades.appendChild(tbl);
+
+      // Cálculo oficial (NFSA >= 7,0 e exame NFPE = NFSA*0,6 + NE*0,4 >= 5,0)
+      const parseBrNum = (v) => {
+        if (!v || v === "-" || v === "--") return null;
+        const n = Number(String(v).replace(",", ".").trim());
+        return Number.isFinite(n) ? n : null;
+      };
+      const fmtBr = (n) => n.toFixed(1).replace(".", ",");
+      const nfsaPair = course.grades.pairs.find((p) => /^resultado$/i.test(p.label) && parseBrNum(p.value) !== null)
+        || course.grades.pairs.find((p) => /(?:^|\s·\s*)nota$/i.test(p.label) && parseBrNum(p.value) !== null);
+
+      const renderCalcResult = (box, nfsa) => {
+        if (nfsa === null || nfsa < 0 || nfsa > 10) {
+          box.className = "sg-acad-calc";
+          box.textContent = "Informe uma NFSA entre 0 e 10 para simular.";
+          return;
+        }
+        if (nfsa >= 7) {
+          box.className = "sg-acad-calc is-good";
+          box.textContent = `NFSA ${fmtBr(nfsa)} (≥ 7,0) — aprovado direto, sem exame.`;
+          return;
+        }
+        const falta7 = Math.max(0, 7 - nfsa);
+        const ne = (5 - nfsa * 0.6) / 0.4;
+        if (ne > 10) {
+          box.className = "sg-acad-calc is-bad";
+          box.textContent = `NFSA ${fmtBr(nfsa)} · Faltam ${fmtBr(falta7)} para 7,0 · Com essa NFSA, nem 10,0 no exame atinge NFPE 5,0.`;
+        } else {
+          box.className = "sg-acad-calc is-warn";
+          box.textContent = `NFSA ${fmtBr(nfsa)} · Faltam ${fmtBr(falta7)} para 7,0 · No exame precisa de ${fmtBr(Math.max(0, ne))} (NFPE ≥ 5,0).`;
+        }
+      };
+
+      const evalSafeArithmetic = (expr) => {
+        if (!/^[0-9.+\-*/()\s]+$/.test(expr)) return null;
+        let pos = 0;
+        const skipWs = () => { while (pos < expr.length && expr[pos] === " ") pos++; };
+        const parseExpr = () => {
+          let val = parseTerm();
+          while (val !== null) {
+            skipWs();
+            const op = expr[pos];
+            if (op !== "+" && op !== "-") break;
+            pos++;
+            const rhs = parseTerm();
+            if (rhs === null) return null;
+            val = op === "+" ? val + rhs : val - rhs;
+          }
+          return val;
+        };
+        const parseTerm = () => {
+          let val = parseFactor();
+          while (val !== null) {
+            skipWs();
+            const op = expr[pos];
+            if (op !== "*" && op !== "/") break;
+            pos++;
+            const rhs = parseFactor();
+            if (rhs === null || (op === "/" && rhs === 0)) return null;
+            val = op === "*" ? val * rhs : val / rhs;
+          }
+          return val;
+        };
+        const parseFactor = () => {
+          skipWs();
+          if (expr[pos] === "(") {
+            pos++;
+            const val = parseExpr();
+            skipWs();
+            if (expr[pos] !== ")") return null;
+            pos++;
+            return val;
+          }
+          const m = /^[0-9]+(?:\.[0-9]+)?/.exec(expr.slice(pos));
+          if (!m) return null;
+          pos += m[0].length;
+          return Number(m[0]);
+        };
+        const res = parseExpr();
+        skipWs();
+        return pos === expr.length && Number.isFinite(res) ? res : null;
+      };
+
+      const computeFromFormula = (pairs) => {
+        const notaCol = pairs.find((p) => /(?:^|\s·\s*)nota$/i.test(p.label));
+        const tip = notaCol?.tooltip || "";
+        const m = /C[áa]lculo:\s*([^\n]+)/i.exec(tip);
+
+        const evalCols = pairs.filter(
+          (p) => !/^(falta|sit\.?|situa)/i.test(p.label)
+            && !/^(?:unid\.\s*\d+\s*·\s*)?(nota|resultado|reposi[cç][aã]o|recupera[cç][aã]o)$/i.test(p.label)
+            && !/^unid\.\s*\d+$/i.test(p.label),
+        );
+        const filled = evalCols.filter((p) => parseBrNum(p.value) !== null);
+
+        if (m) {
+          const varMap = new Map();
+          for (const p of pairs) {
+            const short = p.label.replace(/^Unid\.\s*\d+\s*·\s*/i, "").trim().toLowerCase();
+            if (!short) continue;
+            const num = parseBrNum(p.value);
+            varMap.set(short, num !== null ? num : 0);
+          }
+
+          let expr = m[1].replace(/,/g, ".").replace(/\s+/g, " ").trim();
+          const keys = Array.from(varMap.keys()).sort((a, b) => b.length - a.length);
+          for (const key of keys) {
+            const esc = key.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+            expr = expr.replace(new RegExp(`(?<![\\w.])${esc}(?![\\w.])`, "gi"), String(varMap.get(key)));
+          }
+
+          const val = evalSafeArithmetic(expr);
+          if (val !== null) {
+            const isSum = /Soma/i.test(tip);
+            let sumMax = null;
+            if (isSum) {
+              const maxVals = evalCols
+                .map((p) => {
+                  const mm = /M[áa]x:\s*([0-9]+(?:[.,][0-9]+)?)/i.exec(p.tooltip || "");
+                  return mm ? parseBrNum(mm[1]) : null;
+                })
+                .filter((n) => n !== null);
+              if (maxVals.length === evalCols.length && maxVals.length > 0) {
+                sumMax = maxVals.reduce((a, b) => a + b, 0);
+              }
+            }
+            return { value: val, formula: m[1].trim(), isSum, sumMax };
+          }
+        }
+
+        if (!filled.length) return null;
+        const sum = filled.reduce((acc, p) => acc + parseBrNum(p.value), 0);
+        if (/M[ée]dia\s+Aritm[ée]tica/i.test(tip)) {
+          return { value: sum / evalCols.length, formula: "Média Aritmética" };
+        }
+        if (/Soma/i.test(tip)) {
+          return { value: sum, formula: "Soma das notas" };
+        }
+        const isAvg = sum > 10
+          || (evalCols.length > 1 && filled.some((p) => /M[áa]x:\s*10(?:[.,]0+)?\b/i.test(p.tooltip || "")));
+        return { value: isAvg ? sum / evalCols.length : sum, formula: isAvg ? "Média" : "Soma" };
+      };
+
+      const officialNfsa = nfsaPair ? parseBrNum(nfsaPair.value) : null;
+      const formulaResult = officialNfsa === null ? computeFromFormula(course.grades.pairs) : null;
+
+      if (officialNfsa !== null) {
+        const calc = document.createElement("div");
+        renderCalcResult(calc, officialNfsa);
+        secGrades.appendChild(calc);
+      } else if (formulaResult && formulaResult.value !== null) {
+        const calc = document.createElement("div");
+        const v = formulaResult.value;
+        const falta7 = Math.max(0, 7 - v);
+        const ne = (5 - v * 0.6) / 0.4;
+        if (v >= 7) {
+          calc.className = "sg-acad-calc is-good";
+          calc.textContent = `NFSA atual (com 0 no resto): ${fmtBr(v)} (≥ 7,0) — já aprovado direto.`;
+        } else if (ne > 10) {
+          calc.className = "sg-acad-calc is-bad";
+          calc.textContent = `NFSA atual (com 0 no resto): ${fmtBr(v)} · Faltam ${fmtBr(falta7)} para 7,0 · Com essa NFSA, nem 10,0 no exame atinge NFPE 5,0.`;
+        } else {
+          calc.className = "sg-acad-calc is-warn";
+          calc.textContent = `NFSA atual (com 0 no resto): ${fmtBr(v)} · Faltam ${fmtBr(falta7)} para 7,0 · No exame precisa de ${fmtBr(Math.max(0, ne))} (NFPE ≥ 5,0).`;
+        }
+        if (formulaResult.isSum && formulaResult.sumMax !== null && formulaResult.sumMax < 9.99) {
+          const rest10 = Math.max(0, 10 - formulaResult.sumMax);
+          calc.textContent += ` · Cadastrado: ${fmtBr(formulaResult.sumMax)}/10,0 (faltam ${fmtBr(rest10)} pts a distribuir).`;
+        }
+        secGrades.appendChild(calc);
+      }
+
+      if (officialNfsa === null) {
+        const simBox = document.createElement("div");
+        simBox.className = "sg-acad-calc sg-acad-sim";
+        simBox.innerHTML = `
+          <span>Simular NFSA:</span>
+          <input type="text" inputmode="decimal" placeholder="Ex: 5,5">
+          <span class="sg-acad-sim-out">Digite uma NFSA para simular exame.</span>
+        `;
+        const simInput = simBox.querySelector("input");
+        const simOut = simBox.querySelector(".sg-acad-sim-out");
+        simInput.addEventListener("input", () => {
+          const val = parseBrNum(simInput.value);
+          if (val === null) {
+            simBox.className = "sg-acad-calc sg-acad-sim";
+            simOut.textContent = "Digite uma NFSA para simular exame.";
+            return;
+          }
+          if (val < 0 || val > 10) {
+            simBox.className = "sg-acad-calc sg-acad-sim is-bad";
+            simOut.textContent = "Informe um valor entre 0 e 10.";
+            return;
+          }
+          if (val >= 7) {
+            simBox.className = "sg-acad-calc sg-acad-sim is-good";
+            simOut.textContent = "Aprovado direto (≥ 7,0).";
+          } else {
+            const falta7 = Math.max(0, 7 - val);
+            const ne = (5 - val * 0.6) / 0.4;
+            simBox.className = `sg-acad-calc sg-acad-sim ${ne > 10 ? "is-bad" : "is-warn"}`;
+            simOut.textContent = ne > 10
+              ? `Faltam ${fmtBr(falta7)} para 7,0 · Nem 10,0 no exame atinge 5,0.`
+              : `Faltam ${fmtBr(falta7)} para 7,0 · Exame: ${fmtBr(Math.max(0, ne))} (NFPE ≥ 5,0).`;
+          }
+        });
+        secGrades.appendChild(simBox);
+      }
+
+      const methodCols = course.grades.pairs.filter(
+        (p) => /(?:^|\s·\s*)nota$/i.test(p.label) && /(?:M[ée]todo de Avalia[cç][aã]o|C[áa]lculo):/i.test(p.tooltip || ""),
+      );
+      if (methodCols.length) {
+        const infoEl = document.createElement("div");
+        infoEl.className = "sg-acad-formula";
+        infoEl.textContent = methodCols
+          .map((p) => {
+            const clean = p.tooltip.replace(/\s*\n\s*/g, " · ").trim();
+            return methodCols.length > 1 ? `${p.label}: ${clean}` : clean;
+          })
+          .join(" | ");
+        secGrades.appendChild(infoEl);
+      }
+    } else {
+      const p = document.createElement("p");
+      p.className = "sg-acad-muted";
+      p.textContent = "Nenhuma avaliação registrada na Turma Virtual.";
+      secGrades.appendChild(p);
+    }
+    body.appendChild(secGrades);
+
+    // Seção 2: Frequência
+    const secAtt = document.createElement("div");
+    secAtt.className = "sg-acad-section";
+    secAtt.innerHTML = "<h5>Frequência (Mapa de Frequências)</h5>";
+
+    const att = course.attendance;
+    if (att) {
+      if (att.percent != null) {
+        const barWrap = document.createElement("div");
+        barWrap.className = "sg-acad-att-bar-wrap";
+        const bar = document.createElement("div");
+        const statusCls = att.percent >= 80 ? "is-good" : att.percent >= 75 ? "is-warn" : "is-bad";
+        bar.className = `sg-acad-att-bar ${statusCls}`;
+        bar.style.width = `${Math.max(0, Math.min(100, att.percent))}%`;
+        barWrap.appendChild(bar);
+        secAtt.appendChild(barWrap);
+      }
+
+      const meta = document.createElement("div");
+      meta.className = "sg-acad-att-meta";
+      const parts = [];
+      if (att.percent != null) parts.push(`Frequência: ${att.percent}% (mín. 75%)`);
+      if (att.presences != null) parts.push(`Presenças: ${att.presences}`);
+      if (att.maxAbsences != null) {
+        const remText = att.remainingAbsences > 0
+          ? `pode faltar +${att.remainingAbsences}`
+          : att.remainingAbsences === 0
+            ? "no limite"
+            : `excedido em ${Math.abs(att.remainingAbsences)}`;
+        parts.push(`Faltas: ${att.absences}/${att.maxAbsences} (${remText})`);
+      } else {
+        parts.push(`Faltas: ${att.absences}`);
+      }
+      if (att.totalClasses != null && att.taughtClasses != null) {
+        parts.push(`Aulas: ${att.taughtClasses}/${att.totalClasses} (restam ${att.remainingClasses})`);
+      }
+      meta.textContent = parts.join("  ·  ");
+      secAtt.appendChild(meta);
+
+      const onlyAbsences = att.entries.filter((e) => /falta/i.test(e.status));
+      const listEntries = onlyAbsences.length ? onlyAbsences : att.entries.slice(-10);
+
+      if (listEntries.length) {
+        const tbl = document.createElement("table");
+        tbl.className = "sg-acad-table";
+        tbl.innerHTML = `<thead><tr><th>Data</th><th>${onlyAbsences.length ? "Registros de Falta" : "Últimos Registros"}</th></tr></thead><tbody></tbody>`;
+        const tb = tbl.querySelector("tbody");
+        for (const entry of listEntries) {
+          const tr = document.createElement("tr");
+          const td1 = document.createElement("td");
+          td1.textContent = entry.date;
+          const td2 = document.createElement("td");
+          td2.textContent = entry.status;
+          if (/falta/i.test(entry.status)) td2.className = "sg-att-absent";
+          else if (/presente/i.test(entry.status)) td2.className = "sg-att-present";
+          tr.appendChild(td1);
+          tr.appendChild(td2);
+          tb.appendChild(tr);
+        }
+        secAtt.appendChild(tbl);
+      } else {
+        const p = document.createElement("p");
+        p.className = "sg-acad-muted";
+        p.textContent = "Sem registros de frequência lançados.";
+        secAtt.appendChild(p);
+      }
+    } else {
+      const p = document.createElement("p");
+      p.className = "sg-acad-muted";
+      p.textContent = "Dados de frequência indisponíveis.";
+      secAtt.appendChild(p);
+    }
+
+    body.appendChild(secAtt);
+    backdrop.classList.add("is-open");
+  };
+
+  const renderAcadBadges = (cache) => {
+    const portal = document.getElementById("turmas-portal");
+    if (!portal || !cache?.courses) return;
+
+    const byName = new Map(cache.courses.map((c) => [normalizeText(c.name), c]));
+    for (const a of portal.querySelectorAll('td.descricao a[onclick*="jsfcljs"]')) {
+      const name = (a.textContent || "").replace(/\s+/g, " ").trim();
+      const course = byName.get(normalizeText(name));
+      const td = a.closest("td");
+      if (!td) continue;
+
+      td.querySelector(".sg-acad-badges")?.remove();
+      if (!course) continue;
+
+      const wrap = document.createElement("div");
+      wrap.className = "sg-acad-badges";
+
+      const gradeBtn = document.createElement("button");
+      gradeBtn.type = "button";
+      gradeBtn.className = "sg-acad-badge";
+      gradeBtn.textContent = course.grades?.summaryText || "Notas: --";
+      gradeBtn.addEventListener("click", (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        openAcadModal(course);
+      });
+      wrap.appendChild(gradeBtn);
+
+      if (course.attendance) {
+        const att = course.attendance;
+        const attBtn = document.createElement("button");
+        attBtn.type = "button";
+        const pct = att.percent;
+        const cls = pct == null ? "" : pct >= 80 ? "is-good" : pct >= 75 ? "is-warn" : "is-bad";
+        attBtn.className = `sg-acad-badge ${cls}`.trim();
+        const segs = [`Freq: ${pct != null ? `${pct}%` : "--"}`];
+        if (att.maxAbsences != null) {
+          const rem = att.remainingAbsences > 0
+            ? `pode +${att.remainingAbsences}`
+            : att.remainingAbsences === 0
+              ? "limite"
+              : "excedido";
+          segs.push(`${att.absences}/${att.maxAbsences} faltas (${rem})`);
+        } else {
+          segs.push(`${att.absences} faltas`);
+        }
+        if (att.remainingClasses != null) {
+          segs.push(`${att.remainingClasses} aulas rest.`);
+        }
+        attBtn.textContent = segs.join(" · ");
+        attBtn.addEventListener("click", (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          openAcadModal(course);
+        });
+        wrap.appendChild(attBtn);
+      }
+
+      td.appendChild(wrap);
+    }
+  };
+
+  const collectAllCourses = async (statusEl, syncBtn, cancelBtn) => {
+    const links = Array.from(document.querySelectorAll('#turmas-portal td.descricao a[onclick*="jsfcljs"]'));
+    if (!links.length) return;
+
+    acadAbort = new AbortController();
+    const { signal } = acadAbort;
+    syncBtn.disabled = true;
+    cancelBtn.style.display = "inline-block";
+
+    const courses = [];
+    try {
+      for (let i = 0; i < links.length; i++) {
+        if (signal.aborted) break;
+        const link = links[i];
+        const name = (link.textContent || "").replace(/\s+/g, " ").trim();
+        statusEl.textContent = `Coletando ${i + 1}/${links.length}: ${name}...`;
+
+        const form = link.closest("form");
+        const params = parseJsfCljsParams(link.getAttribute("onclick"));
+        if (!form || !Object.keys(params).length) continue;
+
+        const avaRes = await postJsfForm(document, form, params, signal);
+        const avaDoc = new DOMParser().parseFromString(avaRes.html, "text/html");
+        const avaProgress = parseAvaProgress(avaDoc);
+
+        const freqLink = findTurmaMenuLink(avaDoc, "frequencia");
+        const notasLink = findTurmaMenuLink(avaDoc, "ver notas");
+
+        const freqPromise = (() => {
+          if (!freqLink) return Promise.resolve(null);
+          const fForm = freqLink.closest("form");
+          const fParams = parseJsfCljsParams(freqLink.getAttribute("onclick"));
+          if (!fForm || !Object.keys(fParams).length) return Promise.resolve(null);
+          return postJsfForm(avaDoc, fForm, fParams, signal);
+        })();
+
+        const notasPromise = (() => {
+          if (!notasLink) return Promise.resolve(null);
+          const nForm = notasLink.closest("form");
+          const nParams = parseJsfCljsParams(notasLink.getAttribute("onclick"));
+          if (!nForm || !Object.keys(nParams).length) return Promise.resolve(null);
+          return postJsfForm(avaDoc, nForm, nParams, signal).catch(() => null);
+        })();
+
+        const [freqRes, notasResParallel] = await Promise.all([freqPromise, notasPromise]);
+        let attendance = freqRes ? parseAttendanceReport(freqRes.html) : null;
+        let grades = notasResParallel ? parseGradesReport(notasResParallel.html) : null;
+
+        // Fallback sequencial se o ViewState paralelo não retornou a tabela de notas
+        if ((!grades || !grades.pairs?.length) && freqRes) {
+          const nextDoc = new DOMParser().parseFromString(freqRes.html, "text/html");
+          const nextNotasLink = findTurmaMenuLink(nextDoc, "ver notas");
+          if (nextNotasLink) {
+            const nForm = nextNotasLink.closest("form");
+            const nParams = parseJsfCljsParams(nextNotasLink.getAttribute("onclick"));
+            if (nForm && Object.keys(nParams).length) {
+              const notasRes = await postJsfForm(nextDoc, nForm, nParams, signal);
+              grades = parseGradesReport(notasRes.html);
+            }
+          }
+        }
+
+        if (attendance) {
+          const totalClasses = avaProgress.totalClasses ?? grades?.courseHours ?? null;
+          const taughtClasses = avaProgress.taughtClasses;
+          const remainingClasses = totalClasses != null && taughtClasses != null
+            ? Math.max(0, totalClasses - taughtClasses)
+            : null;
+          const maxAbsences = totalClasses != null ? Math.floor(totalClasses * 0.25) : null;
+          const remainingAbsences = maxAbsences != null ? maxAbsences - attendance.absences : null;
+          attendance = {
+            ...attendance,
+            taughtClasses,
+            totalClasses,
+            remainingClasses,
+            maxAbsences,
+            remainingAbsences,
+          };
+        }
+
+        courses.push({ name, grades, attendance });
+      }
+
+      if (!signal.aborted && courses.length) {
+        const cache = { updatedAt: new Date().toISOString(), courses };
+        saveAcadCache(cache);
+        renderAcadBadges(cache);
+        const timeStr = new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+        statusEl.textContent = `Atualizado às ${timeStr} (${courses.length} turmas)`;
+      }
+    } catch (err) {
+      if (err?.name === "AbortError") {
+        statusEl.textContent = "Atualização cancelada.";
+      } else {
+        statusEl.textContent = `Erro: ${err?.message || "falha ao coletar"}`;
+      }
+    } finally {
+      acadAbort = null;
+      syncBtn.disabled = false;
+      cancelBtn.style.display = "none";
+    }
+  };
+
+  const initAcademicPanel = () => {
+    const portal = document.getElementById("turmas-portal");
+    if (!portal || portal.dataset.sgAcadInit) return;
+    const links = portal.querySelectorAll('td.descricao a[onclick*="jsfcljs"]');
+    if (!links.length) return;
+    portal.dataset.sgAcadInit = "1";
+
+    const bar = document.createElement("div");
+    bar.className = "sg-acad-bar";
+    bar.innerHTML = `
+      <div class="sg-acad-actions">
+        <button type="button" class="sg-acad-btn">Atualizar Notas &amp; Frequência</button>
+        <button type="button" class="sg-acad-btn is-cancel" style="display:none;">Cancelar</button>
+      </div>
+      <span class="sg-acad-status">Coleta direto de cada Turma Virtual</span>
+    `;
+
+    const syncBtn = bar.querySelector(".sg-acad-btn:not(.is-cancel)");
+    const cancelBtn = bar.querySelector(".sg-acad-btn.is-cancel");
+    const statusEl = bar.querySelector(".sg-acad-status");
+
+    syncBtn.addEventListener("click", () => collectAllCourses(statusEl, syncBtn, cancelBtn));
+    cancelBtn.addEventListener("click", () => acadAbort?.abort());
+
+    const heading = portal.querySelector("h4");
+    if (heading) heading.insertAdjacentElement("afterend", bar);
+    else portal.prepend(bar);
+
+    loadAcadCache((cache) => {
+      let ageMs = Infinity;
+      if (cache?.courses?.length) {
+        renderAcadBadges(cache);
+        const dt = new Date(cache.updatedAt);
+        if (!Number.isNaN(dt.getTime())) {
+          ageMs = Date.now() - dt.getTime();
+          const timeStr = dt.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+          statusEl.textContent = `Última coleta às ${timeStr}`;
+        }
+      }
+      const AUTO_SYNC_MS = 30 * 60 * 1000;
+      if (settings.autoSync && ageMs > AUTO_SYNC_MS && !acadAbort) {
+        setTimeout(() => {
+          if (!acadAbort && !syncBtn.disabled) {
+            collectAllCourses(statusEl, syncBtn, cancelBtn);
+          }
+        }, 800);
+      }
+    });
+  };
+
+  const enhanceDropdownBounds = () => {
+    const menu = document.getElementById("menu-dropdown");
+    if (!menu || menu.dataset.sgBounds) return;
+    menu.dataset.sgBounds = "1";
+
+    menu.addEventListener("mouseover", () => {
+      requestAnimationFrame(() => {
+        for (const sub of menu.querySelectorAll(".ThemeOfficeSubMenu")) {
+          if (sub.style.visibility !== "visible") continue;
+          const rect = sub.getBoundingClientRect();
+          if (rect.right > window.innerWidth - 8) {
+            const shift = rect.right - (window.innerWidth - 8);
+            const curLeft = parseFloat(sub.style.left) || 0;
+            sub.style.left = `${Math.max(8, curLeft - shift)}px`;
+          }
+        }
+      });
+    });
+  };
+
+  const syncPortalNews = () => {
+    const news = document.getElementById("noticias-portal");
+    if (!news) return;
+    news.style.display = settings.enabled && settings.hideNews ? "none" : "";
+  };
+
+  const hideEmptyPortalPanels = () => {
+    for (const panel of document.querySelectorAll(".simple-panel:not([data-sg-checked])")) {
+      panel.dataset.sgChecked = "1";
+      const h4 = panel.querySelector(":scope > h4");
+      const title = normalizeText(h4?.textContent || "");
+      if (title.includes("comunidades virtuais") && !panel.querySelector("a, tbody tr")) {
+        panel.style.display = "none";
+      }
+    }
+
+    const avalPortal = document.getElementById("avaliacao-portal");
+    if (avalPortal) {
+      for (const a of avalPortal.querySelectorAll("a")) {
+        if (normalizeText(a.textContent).includes("minhas avaliacoes nao aparecem")) {
+          const holder = a.closest("div.mais, p, tr");
+          if (holder && holder !== avalPortal) holder.style.display = "none";
+          else a.style.display = "none";
+        }
+      }
+    }
+  };
+
+  /* ========================================================================
+     6. Orquestração & Configurações
+     ======================================================================== */
+
+  const runEnhancers = () => {
+    syncPortalNews();
+    if (!settings.enabled || isPrintablePage()) {
+      syncCss(false);
+      return;
+    }
+    enhanceDropdownBounds();
+    hideEmptyPortalPanels();
+    if (settings.enableAcademicPanel) {
+      initAcademicPanel();
+      enhanceAttendanceTable();
+    }
+    if (settings.enableFileDrop) enhanceFileInputs();
+    if (settings.enableCalendar) enhanceCalendars();
+    if (settings.enableSchedule) enhanceScheduleCodes();
+    if (settings.enableQuickSearch) initQuickSearch();
+  };
+
+  const onDomReady = () => {
+    if (domInitialized) return;
+    domInitialized = true;
+    syncCss(settings.enabled && settings.enableCss);
+    runEnhancers();
+
+    let rafPending = false;
+    const observer = new MutationObserver(() => {
+      if (rafPending) return;
+      rafPending = true;
+      requestAnimationFrame(() => {
+        rafPending = false;
+        runEnhancers();
+      });
+    });
+
+    if (document.body) {
+      observer.observe(document.body, { childList: true, subtree: true });
+    }
+  };
+
+  const bootstrap = () => {
+    syncCss(settings.enabled && settings.enableCss);
+
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", onDomReady, { once: true });
+    } else {
+      onDomReady();
+    }
+  };
+
+  if (typeof chrome !== "undefined" && chrome.storage?.local) {
+    chrome.storage.local.get(DEFAULTS, (stored) => {
+      settings = { ...DEFAULTS, ...stored };
+      bootstrap();
+    });
+
+    chrome.storage.onChanged.addListener((changes, area) => {
+      if (area !== "local") return;
+      for (const [key, change] of Object.entries(changes)) {
+        settings[key] = change.newValue;
+      }
+      syncCss(settings.enabled && settings.enableCss);
+      if (domInitialized) runEnhancers();
+    });
+  } else {
+    bootstrap();
+  }
+})();

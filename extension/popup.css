@@ -1,0 +1,112 @@
+* {
+  box-sizing: border-box;
+  border-radius: 0;
+}
+
+body {
+  margin: 0;
+  width: 260px;
+  background: #ffffff;
+  color: #1e293b;
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+
+.sg-pop-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+  background: #3b5998;
+  color: #ffffff;
+  border-bottom: 2px solid #263663;
+}
+
+.sg-pop-title {
+  font-size: 13.5px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.sg-pop-ver {
+  font-size: 11px;
+  font-weight: 500;
+  color: #dce6f5;
+}
+
+.sg-pop-body {
+  padding: 6px 0;
+}
+
+.sg-pop-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 7px 14px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.sg-pop-row:hover {
+  background: #f4f7fc;
+}
+
+.sg-pop-master {
+  font-weight: 600;
+  color: #0f172a;
+}
+
+.sg-pop-divider {
+  height: 1px;
+  background: #e2e8f0;
+  margin: 4px 0;
+}
+
+.sg-pop-group.is-disabled {
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+input[type="checkbox"] {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 32px;
+  height: 18px;
+  background: #cbd5e1;
+  border: 1px solid #94a3b8;
+  position: relative;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+input[type="checkbox"]::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 12px;
+  height: 12px;
+  background: #ffffff;
+  transition: transform 0.15s ease;
+}
+
+input[type="checkbox"]:checked {
+  background: #3b5998;
+  border-color: #2f477a;
+}
+
+input[type="checkbox"]:checked::after {
+  transform: translateX(14px);
+}
+
+.sg-pop-foot {
+  padding: 8px 14px;
+  background: #f4f7fc;
+  border-top: 1px solid #e2e8f0;
+  font-size: 11px;
+  color: #64748b;
+  line-height: 1.35;
+}

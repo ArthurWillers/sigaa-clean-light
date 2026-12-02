@@ -1,0 +1,34 @@
+{
+  "manifest_version": 3,
+  "name": "SIG Clean",
+  "version": "0.5.0",
+  "description": "Tipografia Inter, cantos retos, profundidade sutil, busca rápida (Ctrl+K), painel de notas e frequência por turma, drag & drop de arquivos, calendário e controle na barra para SIGAA, SIPAC e demais sistemas do SIG (IFFar).",
+  "permissions": [
+    "storage"
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "SIG Clean"
+  },
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "sigaa.css"
+      ],
+      "matches": [
+        "https://sig.iffarroupilha.edu.br/*"
+      ]
+    }
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "https://sig.iffarroupilha.edu.br/*"
+      ],
+      "js": [
+        "sigaa.js"
+      ],
+      "run_at": "document_start"
+    }
+  ]
+}

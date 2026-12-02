@@ -1,0 +1,1627 @@
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap");
+
+/* ==========================================================================
+   SIG Clean v0.3.0 — Cantos retos, profundidade sutil, ícones SVG e legibilidade
+   Cobre: SIGAA, SIPAC, SIGGP, SIGPP, SIGED e SIGAdmin
+   ========================================================================== */
+
+body,
+td,
+th,
+p,
+li,
+a,
+span,
+div,
+input,
+select,
+textarea,
+button {
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
+}
+
+html,
+html.background,
+body {
+  background-color: #fafafa !important;
+  background-image: none !important;
+  overflow-x: clip !important;
+}
+
+body {
+  font-size: 13px !important;
+  line-height: 1.5 !important;
+  color: #1e293b !important;
+  -webkit-font-smoothing: antialiased;
+}
+
+#container {
+  width: 100% !important;
+  max-width: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  background-color: transparent !important;
+  background-image: none !important;
+  border: none !important;
+  box-sizing: border-box !important;
+}
+
+/* Zero bordas arredondadas em toda a extensão */
+input,
+select,
+textarea,
+button,
+.logon,
+td.painel,
+#perfil-docente,
+#perfil-docente .pessoal-docente,
+#perfil-docente #agenda-docente,
+.simple-panel,
+.descricaoOperacao,
+table.listagem,
+table.formulario,
+table.visualizacao,
+table.subFormulario,
+.blocoDireita,
+.progress,
+.progress-bar,
+.ui-button,
+.ui-corner-all,
+.sg-file-drop,
+.sg-file-clear,
+.sg-cal-btn,
+.sg-cal-popover,
+.sg-cal-nav,
+.sg-cal-day,
+.sg-cal-action,
+.jscalendar-DB-div-style,
+.ThemeOfficeSubMenu {
+  border-radius: 0 !important;
+}
+
+a {
+  text-decoration: none;
+}
+
+a:hover {
+  text-decoration: underline;
+}
+
+/* ==========================================================================
+   Cabeçalho (#cabecalho / #info-sistema / #painel-usuario)
+   ========================================================================== */
+
+#cabecalho:not(.ui-layout-north) {
+  width: 100% !important;
+  height: auto !important;
+  box-sizing: border-box !important;
+}
+
+#cabecalho:not(.ui-layout-north) #info-sistema {
+  padding: 6px max(20px, calc((100% - 1340px) / 2)) !important;
+  box-sizing: border-box !important;
+}
+
+#cabecalho:not(.ui-layout-north) #info-sistema h1 {
+  font-size: 14.5px !important;
+  line-height: 1.35 !important;
+}
+
+#cabecalho:not(.ui-layout-north) #info-sistema h3 {
+  font-size: 12.5px !important;
+  line-height: 1.35 !important;
+}
+
+#cabecalho:not(.ui-layout-north) #painel-usuario {
+  height: auto !important;
+  min-height: 54px !important;
+  overflow: hidden !important;
+  border-bottom: 1px solid #b8c8df !important;
+  padding: 6px max(20px, calc((100% - 1340px) / 2)) !important;
+  box-sizing: border-box !important;
+}
+
+#rodape {
+  width: 100% !important;
+  box-sizing: border-box !important;
+}
+
+#cabecalho:not(.ui-layout-north) #painel-usuario p,
+#cabecalho:not(.ui-layout-north) #painel-usuario div,
+#cabecalho:not(.ui-layout-north) #painel-usuario a {
+  font-size: 12px !important;
+  line-height: 1.35 !important;
+}
+
+/* Turma Virtual (#cabecalho.ui-layout-north) — não altera height do ui-layout */
+#cabecalho.ui-layout-north #info-sistema h1 {
+  font-size: 14px !important;
+  line-height: 1.3 !important;
+}
+
+#cabecalho.ui-layout-north #info-sistema h3 {
+  font-size: 12px !important;
+  line-height: 1.3 !important;
+}
+
+#cabecalho.ui-layout-north #painel-usuario p {
+  font-size: 12px !important;
+  line-height: 1.25 !important;
+}
+
+#cabecalho.ui-layout-north #painel-usuario div {
+  font-size: 11.5px !important;
+  line-height: 1.25 !important;
+}
+
+#painelDadosUsuario {
+  height: auto !important;
+  padding: 1px 8px 1px 0 !important;
+}
+
+#painelDadosUsuario p {
+  font-size: 11.5px !important;
+  line-height: 1.25 !important;
+}
+
+#painelDadosUsuario div,
+#painelDadosUsuario a {
+  font-size: 10.5px !important;
+  line-height: 1.2 !important;
+}
+
+#cabecalho.ui-layout-north #painel-usuario #nomeTurma,
+#nomeTurma {
+  font-size: 13.5px !important;
+  font-weight: 600 !important;
+  color: #0f172a !important;
+  line-height: 1.3 !important;
+}
+
+#rodape p {
+  line-height: 1.35 !important;
+}
+
+/* Menu superior do usuário (Portal) — mantém os ícones originais */
+#painel-usuario #menu-usuario a {
+  background-color: #edf2fa !important;
+  border: 1px solid #d2ddef !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.75) !important;
+  background-repeat: no-repeat !important;
+  background-position: 6px center !important;
+  padding: 4px 6px 4px 25px !important;
+  color: #1e3a6d !important;
+  transition: background-color 0.12s ease, border-color 0.12s ease;
+}
+
+#painel-usuario #menu-usuario a:hover {
+  background-color: #dfe7f4 !important;
+  border-color: #b8c8df !important;
+  text-decoration: none !important;
+}
+
+/* ==========================================================================
+   Inputs, Selects, Botões e Date Inputs
+   ========================================================================== */
+
+input[type="text"],
+input[type="password"],
+input[type="email"],
+input[type="number"],
+input[type="date"],
+select,
+textarea {
+  border: 1px solid #b8c8df !important;
+  padding: 5px 8px !important;
+  font-size: 13px !important;
+  color: #0f172a !important;
+  background-color: #ffffff !important;
+  background-image: none !important;
+  box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.04) !important;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+input[type="text"]:focus,
+input[type="password"]:focus,
+input[type="email"]:focus,
+input[type="number"]:focus,
+input[type="date"]:focus,
+select:focus,
+textarea:focus {
+  border-color: #3b5998 !important;
+  box-shadow: 0 0 0 2px rgba(59, 89, 152, 0.15) !important;
+  outline: none !important;
+}
+
+input[type="submit"],
+input[type="button"] {
+  background: #edf2fa !important;
+  background-image: none !important;
+  color: #1e293b !important;
+  border: 1px solid #b8c8df !important;
+  padding: 5px 14px !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.75) !important;
+  cursor: pointer !important;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+input[type="submit"]:hover,
+input[type="button"]:hover {
+  background: #dfe7f4 !important;
+  border-color: #9fb3d1 !important;
+}
+
+.logon input[type="submit"],
+input.btn-primary,
+input[id*="idEnviar"],
+input[id*="btnConfirmar"] {
+  background: #3b5998 !important;
+  color: #ffffff !important;
+  border: 1px solid #2f477a !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18) !important;
+}
+
+.logon input[type="submit"]:hover,
+input.btn-primary:hover,
+input[id*="idEnviar"]:hover,
+input[id*="btnConfirmar"]:hover {
+  background: #2f477a !important;
+  border-color: #263663 !important;
+}
+
+/* ==========================================================================
+   Profundidade Sutil (sem gradientes 3D) e Ícones Modernos da Turma Virtual
+   ========================================================================== */
+
+#barraEsquerda > table td,
+#barraDireita > table td {
+  background-color: #dfe7f4 !important;
+  background-image: none !important;
+  color: #1e3a6d !important;
+  font-size: 12.5px !important;
+  font-weight: 600 !important;
+  border-bottom: 1px solid #b8c8df !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7) !important;
+}
+
+/* NÃO remover background-image de .rich-panelbar-header pois compartilha div com .itemMenuHeader* */
+.rich-panelbar-header,
+.rich-panelbar-header-act {
+  background-color: #edf2fa !important;
+  border: none !important;
+  border-bottom: 1px solid #c4d2e7 !important;
+  border-left: 3px solid transparent !important;
+  padding: 6px 8px 6px 30px !important;
+  color: #1e3a6d !important;
+  font-size: 12.5px !important;
+  font-weight: 600 !important;
+  height: auto !important;
+  min-height: 20px !important;
+  text-indent: 0 !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7) !important;
+}
+
+.rich-panelbar-header:hover {
+  background-color: #e3ebf7 !important;
+}
+
+.rich-panelbar-header-act {
+  background-color: #dfe7f4 !important;
+  border-left: 3px solid #3b5998 !important;
+}
+
+.itemMenuHeaderTurma,
+.itemMenuHeaderAlunos,
+.itemMenuHeaderDE,
+.itemMenuHeaderMateriais,
+.itemMenuHeaderAtividades,
+.itemMenuHeaderConfig,
+.itemMenuHeaderRelatorios,
+.itemMenuHeaderAjuda,
+.itemMenuHeaderQuestionarios {
+  background-repeat: no-repeat !important;
+  background-position: 8px center !important;
+}
+
+.rich-stglpanel-header,
+.headerBloco {
+  background-color: #dfe7f4 !important;
+  background-image: none !important;
+  border: none !important;
+  border-bottom: 1px solid #c4d2e7 !important;
+  color: #1e3a6d !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  padding: 5px 8px !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7) !important;
+}
+
+.ui-state-default,
+.ui-widget-header,
+.ui-button.ui-state-default {
+  background-color: #edf2fa !important;
+  background-image: none !important;
+  border: 1px solid #b8c8df !important;
+  color: #1e3a6d !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.75) !important;
+}
+
+.ui-state-default:hover,
+.ui-button.ui-state-default:hover {
+  background-color: #dfe7f4 !important;
+}
+
+.progress {
+  background-color: #e2e8f0 !important;
+  background-image: none !important;
+  border: 1px solid #cbd5e1 !important;
+  box-shadow: none !important;
+}
+
+.progress-bar {
+  background-color: #3b5998 !important;
+  background-image: none !important;
+  box-shadow: none !important;
+}
+
+table.listagem caption,
+table.formulario caption,
+table.visualizacao caption,
+table.subFormulario caption,
+table.listagem thead th,
+table.subFormulario th,
+#conteudo h2,
+.ui-layout-center h2 {
+  background-color: #e6edf8 !important;
+  background-image: none !important;
+  color: #1e3a6d !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7) !important;
+}
+
+table.listagem caption,
+table.formulario caption,
+table.visualizacao caption,
+table.subFormulario caption {
+  padding: 8px 12px !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  text-align: left !important;
+  border-bottom: 1px solid #c4d2e7 !important;
+}
+
+#conteudo > h2,
+.ui-layout-center > h2 {
+  clear: both !important;
+  margin: 10px 0 12px !important;
+  padding: 8px 12px !important;
+  font-size: 13.5px !important;
+  font-weight: 600 !important;
+  border-bottom: 2px solid #3b5998 !important;
+  box-sizing: border-box !important;
+}
+
+/* ==========================================================================
+   Dropdowns modernos (JSCookMenu .ThemeOffice*)
+   ========================================================================== */
+
+#menu-dropdown {
+  background-color: #e6edf8 !important;
+  background-image: none !important;
+  border-bottom: 1px solid #c4d2e7 !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7) !important;
+  margin: -14px calc(-50vw + 50%) 14px !important;
+  padding: 0 max(20px, calc(50vw - 670px)) !important;
+  box-sizing: border-box !important;
+}
+
+.ThemeOfficeMenu {
+  width: auto !important;
+  margin: 0 !important;
+  background: transparent !important;
+  background-image: none !important;
+  border: none !important;
+}
+
+.ThemeOfficeMainFolderLeft {
+  margin-right: 4px !important;
+  vertical-align: middle !important;
+}
+
+.ThemeOfficeMainFolderLeft img {
+  width: 14px !important;
+  height: 14px !important;
+  vertical-align: middle !important;
+}
+
+.ThemeOfficeMainItem,
+.ThemeOfficeMainItemHover,
+.ThemeOfficeMainItemActive {
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  color: #1e3a6d !important;
+  padding: 6px 10px !important;
+  background-color: transparent !important;
+  background-image: none !important;
+  white-space: nowrap !important;
+}
+
+.ThemeOfficeMainItemHover,
+.ThemeOfficeMainItemActive {
+  background-color: #d6e1f2 !important;
+  border-color: #b8c8df !important;
+}
+
+.ThemeOfficeSubMenu {
+  background-color: #ffffff !important;
+  border: 1px solid #b8c8df !important;
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.12) !important;
+  padding: 3px 0 !important;
+}
+
+.ThemeOfficeSubMenuTable {
+  background-color: #ffffff !important;
+  border: none !important;
+  border-collapse: collapse !important;
+}
+
+.ThemeOfficeMenuItem,
+.ThemeOfficeMenuItemHover,
+.ThemeOfficeMenuItemActive {
+  font-size: 12.5px !important;
+  color: #1e293b !important;
+  cursor: pointer !important;
+}
+
+.ThemeOfficeMenuItem td,
+.ThemeOfficeMenuItemHover td,
+.ThemeOfficeMenuItemActive td {
+  border: none !important;
+}
+
+.ThemeOfficeMenuItemLeft,
+.ThemeOfficeMenuFolderLeft {
+  background-color: #f4f7fc !important;
+  width: 26px !important;
+  text-align: center !important;
+  padding: 5px 4px !important;
+  border-right: 1px solid #e2e8f0 !important;
+  vertical-align: middle !important;
+}
+
+.ThemeOfficeMenuItemText,
+.ThemeOfficeMenuFolderText {
+  padding: 6px 12px !important;
+  white-space: nowrap !important;
+}
+
+.ThemeOfficeMenuItemRight,
+.ThemeOfficeMenuFolderRight {
+  padding: 6px 8px 6px 4px !important;
+  vertical-align: middle !important;
+}
+
+.ThemeOfficeMenuItemHover,
+.ThemeOfficeMenuItemActive,
+.ThemeOfficeMenuItemHover td,
+.ThemeOfficeMenuItemActive td {
+  background-color: #e8effa !important;
+  color: #1e3a6d !important;
+}
+
+.ThemeOfficeMenuSplit {
+  border-top: 1px solid #e2e8f0 !important;
+  margin: 3px 0 !important;
+  height: 1px !important;
+}
+
+/* ==========================================================================
+   Tela de Login (SIGAA / SIPAC / demais módulos)
+   ========================================================================== */
+
+.logon {
+  width: 100% !important;
+  max-width: 440px !important;
+  margin: 0 auto !important;
+  padding: 0 !important;
+  background: #f4f7fc !important;
+  border: 1px solid #b8c8df !important;
+  overflow: hidden !important;
+  box-shadow: 0 2px 8px rgba(30, 41, 59, 0.06) !important;
+}
+
+.logon h3 {
+  width: 100% !important;
+  height: auto !important;
+  margin: 0 !important;
+  padding: 9px 16px !important;
+  background: #dfe7f4 !important;
+  background-image: none !important;
+  border-bottom: 1px solid #b8c8df !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7) !important;
+  color: #263663 !important;
+  font-size: 13.5px !important;
+  font-weight: 600 !important;
+  text-align: left !important;
+  box-sizing: border-box !important;
+}
+
+.logon form {
+  margin: 0 !important;
+  padding: 16px 20px !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+.logon table {
+  background: transparent !important;
+  border: none !important;
+}
+
+.logon table th {
+  padding: 6px 10px 6px 0 !important;
+  color: #334155 !important;
+  font-weight: 500 !important;
+  font-size: 13px !important;
+  text-align: right !important;
+  vertical-align: middle !important;
+}
+
+.logon table td {
+  padding: 5px 0 !important;
+  vertical-align: middle !important;
+}
+
+.logon input[type="text"],
+.logon input[type="password"] {
+  width: 100% !important;
+  box-sizing: border-box !important;
+}
+
+.logon tfoot td {
+  padding-top: 10px !important;
+  text-align: center !important;
+}
+
+.logon input[type="submit"] {
+  padding: 6px 22px !important;
+}
+
+td.painel {
+  border: 1px solid #d2ddef !important;
+  padding: 8px 6px !important;
+  line-height: 1.4 !important;
+}
+
+td.painel.sistemaAtual {
+  border-color: #d9cf82 !important;
+}
+
+/* ==========================================================================
+   Portal do Discente / Docente e Tabelas Gerais
+   ========================================================================== */
+
+input[type="checkbox"],
+input[type="radio"] {
+  padding: 0 !important;
+  border: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+.simple-panel {
+  line-height: 1.5 !important;
+  padding: 0 !important;
+  background: #ffffff !important;
+  border: 1px solid #d2ddef !important;
+  margin-bottom: 14px !important;
+}
+
+.simple-panel > h4 {
+  margin: 0 !important;
+  padding: 8px 12px !important;
+  background: #f4f7fc !important;
+  border-bottom: 1px solid #d2ddef !important;
+  font-size: 13px !important;
+  font-weight: 700 !important;
+  color: #1e3a6d !important;
+  font-variant: normal !important;
+}
+
+.simple-panel table {
+  width: 100% !important;
+  max-width: 100% !important;
+  margin: 0 !important;
+}
+
+.simple-panel > div:not(.descricaoOperacao):not(.sg-acad-bar) {
+  width: 100% !important;
+  max-width: 100% !important;
+  box-sizing: border-box !important;
+}
+
+.simple-panel .sg-acad-bar {
+  margin: 0 !important;
+  border: none !important;
+  border-bottom: 1px solid #d2ddef !important;
+}
+
+.descricaoOperacao {
+  line-height: 1.5 !important;
+  padding: 10px 14px !important;
+  margin: 10px 0 !important;
+  border: 1px solid #e5d9a8 !important;
+  background: #fffbeb !important;
+  box-sizing: border-box !important;
+  max-width: 100% !important;
+}
+
+.simple-panel .descricaoOperacao {
+  margin: 10px 12px !important;
+  width: auto !important;
+  max-width: none !important;
+}
+
+.infoAltRem {
+  background: #f4f7fc !important;
+  border: 1px solid #d2ddef !important;
+  padding: 8px 12px !important;
+  margin: 10px 0 !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  box-sizing: border-box !important;
+}
+
+#atualizacoes-turma {
+  margin-bottom: 10px !important;
+}
+
+table.formulario tfoot td,
+table.listagem tfoot td {
+  background-color: #e6edf8 !important;
+  border-top: 1px solid #c4d2e7 !important;
+  padding: 8px 10px !important;
+}
+
+table.listagem td,
+table.listagem th,
+table.formulario td,
+table.formulario th,
+table.visualizacao td,
+table.visualizacao th,
+table.subFormulario td,
+table.subFormulario th {
+  padding: 6px 9px !important;
+  font-size: 13px !important;
+  line-height: 1.45 !important;
+}
+
+table.listagem tbody tr:hover,
+table.listagem tbody tr:hover td {
+  background-color: #f4f7fc !important;
+}
+
+table.listagem tbody tr.linhaPar,
+table.listagem tbody tr.linhaPar td {
+  background-color: #f8fafc !important;
+}
+
+.sg-schedule-hint {
+  font-size: 11px !important;
+  color: #475569 !important;
+  margin-top: 2px !important;
+  font-weight: 500 !important;
+  line-height: 1.3 !important;
+}
+
+#conteudo:not(.ui-layout-center),
+body:not(:has(.ui-layout-container)) #container > form,
+body:not(:has(.ui-layout-container)) #container > div:not(#cabecalho):not(#rodape):not(.yui-panel-container):not([id$="_c"]):not(.mask) {
+  width: calc(100% - 32px) !important;
+  max-width: 1340px !important;
+  margin: 14px auto 28px !important;
+  background: transparent !important;
+  overflow: visible !important;
+  box-sizing: border-box !important;
+}
+
+#conteudo:not(.ui-layout-center) table,
+body:not(:has(.ui-layout-container)) #container > form table {
+  max-width: 100% !important;
+  box-sizing: border-box !important;
+}
+
+#conteudo:not(.ui-layout-center) table:not(.ThemeOfficeMenu):not(.ThemeOfficeSubMenuTable) td,
+#conteudo:not(.ui-layout-center) table:not(.ThemeOfficeMenu):not(.ThemeOfficeSubMenuTable) th,
+body:not(:has(.ui-layout-container)) #container > form table td,
+body:not(:has(.ui-layout-container)) #container > form table th {
+  padding: 7px 10px !important;
+  overflow-wrap: break-word !important;
+  word-break: normal !important;
+}
+
+.yui-panel .bd li,
+div[id*="modulos"] li {
+  height: auto !important;
+  min-height: 54px !important;
+}
+
+.yui-panel .bd li a,
+div[id*="modulos"] li a {
+  font-size: 11px !important;
+  line-height: 1.2 !important;
+}
+
+#perfil-docente #agenda-docente table {
+  border-collapse: collapse !important;
+  width: 100% !important;
+  margin: 6px 0 10px !important;
+}
+
+#perfil-docente #agenda-docente table td,
+#perfil-docente #agenda-docente table th {
+  border: 1px solid #d2ddef !important;
+  padding: 4px 6px !important;
+  background-color: #ffffff !important;
+  font-size: 12px !important;
+  line-height: 1.35 !important;
+}
+
+#perfil-docente #agenda-docente table td:first-child,
+#perfil-docente #agenda-docente table td:nth-child(3),
+#perfil-docente #agenda-docente table th {
+  background-color: #f4f7fc !important;
+  color: #334155 !important;
+  font-weight: 600 !important;
+  white-space: nowrap !important;
+  word-break: normal !important;
+  overflow-wrap: normal !important;
+  vertical-align: top !important;
+}
+
+#perfil-docente #agenda-docente table td:last-child {
+  overflow-wrap: anywhere !important;
+  word-break: normal !important;
+  vertical-align: top !important;
+}
+
+#conteudo:not(.ui-layout-center) textarea {
+  width: 100% !important;
+  max-width: 100% !important;
+  box-sizing: border-box !important;
+}
+
+/* ==========================================================================
+   Turma Virtual (AVA) — Sem mexer em .ui-layout-* para não quebrar painéis
+   ========================================================================== */
+
+.ui-layout-pane a {
+  font-weight: 500 !important;
+}
+
+#barraDireita .rich-stglpanel-body,
+#barraDireita .rich-stglpanel-body div,
+#barraDireita .rich-stglpanel-body td,
+#barraDireita .rich-stglpanel-body p,
+#barraDireita .rich-stglpanel-body a {
+  font-size: 12px !important;
+  line-height: 1.45 !important;
+}
+
+#barraEsquerda .rich-panelbar-content,
+.itemMenu,
+.itemMenu a {
+  font-size: 12.5px !important;
+}
+
+.descricao-campo {
+  font-size: 12px !important;
+  color: #475569 !important;
+}
+
+.linkTurma,
+#panelPerfilContentDiv h1,
+#panelNeeContentDiv h1 {
+  font-size: 13px !important;
+}
+
+.ui-layout-center fieldset {
+  border-top: 2px solid #3b5998 !important;
+  margin: 14px auto !important;
+  padding-top: 8px !important;
+}
+
+.ui-layout-center fieldset legend {
+  font-size: 16px !important;
+  font-weight: 700 !important;
+  font-variant: normal !important;
+  color: #1e3a6d !important;
+  letter-spacing: -0.01em !important;
+  padding: 4px 10px 4px 0 !important;
+}
+
+.ui-layout-center fieldset ul.form {
+  padding: 10px 14px !important;
+}
+
+.ui-layout-center fieldset ul.form li {
+  padding: 9px 0 !important;
+}
+
+.ui-layout-center fieldset ul.form li > label {
+  width: 170px !important;
+  margin-right: 14px !important;
+  font-size: 13.5px !important;
+  font-weight: 600 !important;
+  color: #475569 !important;
+  line-height: 1.4 !important;
+}
+
+.ui-layout-center fieldset ul.form li .campo {
+  margin-left: 184px !important;
+  font-size: 14px !important;
+  color: #0f172a !important;
+  line-height: 1.55 !important;
+}
+
+.ui-layout-center fieldset ul.form li .descricao-campo {
+  display: block !important;
+  margin-left: 184px !important;
+  margin-top: 5px !important;
+  font-size: 12.5px !important;
+  color: #64748b !important;
+}
+
+.ui-layout-center fieldset ul.form textarea {
+  font-size: 14px !important;
+  padding: 8px 10px !important;
+  line-height: 1.5 !important;
+}
+
+.ui-layout-center div.botoes {
+  border-top: 1px solid #cbd5e1 !important;
+  padding-top: 12px !important;
+  margin-top: 16px !important;
+}
+
+.ui-layout-center div.botoes .required-items {
+  font-size: 12.5px !important;
+  color: #64748b !important;
+}
+
+.topico-aula {
+  margin-top: 12px !important;
+  margin-bottom: 22px !important;
+}
+
+.topico-aula .titulo {
+  font-size: 15.5px !important;
+  font-weight: 700 !important;
+  letter-spacing: normal !important;
+  color: #1e3a6d !important;
+  padding: 6px 0 8px !important;
+  border-bottom: 1px solid #c4d2eb !important;
+}
+
+.topico-aula h4 {
+  font-size: 13px !important;
+  color: #475569 !important;
+  margin: 6px 0 !important;
+}
+
+.topico-aula .conteudotopico {
+  font-size: 14px !important;
+  line-height: 1.6 !important;
+  color: #1e293b !important;
+}
+
+.topico-aula .conteudotopico .item {
+  margin-top: 10px !important;
+  padding: 2px 0 !important;
+}
+
+.topico-aula .descricao-aula,
+.topico-aula .conteudotopico .item .descricao-item {
+  font-size: 13.5px !important;
+  line-height: 1.55 !important;
+  color: #475569 !important;
+}
+
+.itemMenu {
+  border-bottom: 1px solid #e2e8f0 !important;
+  height: auto !important;
+  min-height: 24px !important;
+  padding: 3px 6px !important;
+  transition: background-color 0.12s ease;
+}
+
+.itemMenu:hover {
+  background: #eef2f8 !important;
+}
+
+.blocoDireita {
+  border-color: #b8c8df !important;
+  overflow: hidden !important;
+}
+
+table.participantes tr td {
+  font-size: 12.5px !important;
+  padding: 6px 8px !important;
+}
+
+/* ==========================================================================
+   Drag & Drop de Arquivos (Compacto, cantos retos, estilo SIGAA)
+   ========================================================================== */
+
+.sg-file-drop {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+  max-width: 500px;
+  background: #f4f7fc;
+  border: 1px dashed #9fb3d1;
+  padding: 10px 14px;
+  cursor: pointer;
+  box-sizing: border-box;
+  vertical-align: middle;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.sg-file-drop:hover {
+  background: #edf2fa;
+  border-color: #6b88b8;
+}
+
+.sg-file-drop.is-dragover {
+  background: #e6edf8;
+  border-color: #3b5998;
+  border-style: solid;
+}
+
+.sg-file-prompt {
+  font-size: 12.5px;
+  color: #334155;
+  font-weight: 500;
+}
+
+.sg-file-prompt span {
+  color: #3b5998;
+  font-weight: 600;
+}
+
+.sg-file-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  color: #64748b;
+}
+
+.sg-file-drop.has-file .sg-file-name {
+  color: #0f172a;
+  font-weight: 500;
+  word-break: break-word;
+}
+
+.sg-file-clear {
+  display: none;
+  background: #ffffff;
+  color: #475569;
+  border: 1px solid #cbd5e1;
+  padding: 2px 8px;
+  font-size: 11.5px;
+  font-weight: 500;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.sg-file-clear:hover {
+  background: #fee2e2;
+  border-color: #fca5a5;
+  color: #b91c1c;
+}
+
+.sg-file-drop.has-file .sg-file-clear {
+  display: inline-block;
+}
+
+.sg-file-hidden {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+/* ==========================================================================
+   Calendário Popover limpo (cantos retos) + limpeza de jscalendar-DB
+   ========================================================================== */
+
+.jscalendar-DB-div-style {
+  border: 1px solid #b8c8df !important;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12) !important;
+  background: #ffffff !important;
+}
+
+.jscalendar-DB-title-background-style {
+  background: #e6edf8 !important;
+  background-image: none !important;
+}
+
+.sg-cal-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  margin-left: 4px;
+  padding: 0;
+  vertical-align: middle;
+  background: #f4f7fc;
+  border: 1px solid #b8c8df;
+  color: #3b5998;
+  cursor: pointer;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.75);
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.sg-cal-btn:hover {
+  background: #dfe7f4;
+  border-color: #3b5998;
+}
+
+.sg-cal-btn svg {
+  width: 14px;
+  height: 14px;
+  display: block;
+}
+
+.sg-cal-popover {
+  position: fixed;
+  z-index: 99999;
+  width: 260px;
+  background: #ffffff;
+  border: 1px solid #b8c8df;
+  box-shadow: 0 10px 26px rgba(15, 23, 42, 0.14);
+  padding: 12px;
+  box-sizing: border-box;
+  display: none;
+  user-select: none;
+}
+
+.sg-cal-popover.is-open {
+  display: block;
+}
+
+.sg-cal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.sg-cal-nav {
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 1px solid #d2ddef;
+  background: #f4f7fc;
+  color: #334155;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sg-cal-nav:hover {
+  background: #dfe7f4;
+  border-color: #b8c8df;
+  color: #1e3a6d;
+}
+
+.sg-cal-selects {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: 1;
+  justify-content: center;
+}
+
+.sg-cal-selects select {
+  padding: 3px 6px !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  border: 1px solid #d2ddef !important;
+  background: #f4f7fc !important;
+  color: #0f172a !important;
+  cursor: pointer;
+}
+
+.sg-cal-weekdays,
+.sg-cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+  text-align: center;
+}
+
+.sg-cal-weekdays {
+  margin-bottom: 4px;
+}
+
+.sg-cal-weekdays span {
+  font-size: 11px;
+  font-weight: 600;
+  color: #64748b;
+  padding: 3px 0;
+}
+
+.sg-cal-day {
+  height: 30px;
+  border: none;
+  background: transparent;
+  color: #1e293b;
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+  padding: 0;
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.sg-cal-day:hover {
+  background: #edf2fa;
+  color: #1e3a6d;
+}
+
+.sg-cal-day.is-outside {
+  color: #94a3b8;
+}
+
+.sg-cal-day.is-today {
+  background: #e6edf8;
+  color: #1e3a6d;
+  font-weight: 700;
+}
+
+.sg-cal-day.is-selected {
+  background: #3b5998 !important;
+  color: #ffffff !important;
+  font-weight: 600;
+}
+
+.sg-cal-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid #e2e8f0;
+}
+
+.sg-cal-action {
+  background: transparent;
+  border: none;
+  padding: 3px 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #3b5998;
+  cursor: pointer;
+}
+
+.sg-cal-action:hover {
+  background: #edf2fa;
+}
+
+.sg-cal-action.is-muted {
+  color: #64748b;
+  font-weight: 500;
+}
+
+/* ==========================================================================
+   Busca Rápida no Menu (Ctrl+K)
+   ========================================================================== */
+
+.sg-cmd-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.28);
+  z-index: 100000;
+  display: none;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: 12vh;
+}
+
+.sg-cmd-backdrop.is-open {
+  display: flex;
+}
+
+.sg-cmd-box {
+  width: 100%;
+  max-width: 480px;
+  background: #ffffff;
+  border: 1px solid #b8c8df;
+  border-radius: 0 !important;
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.18);
+  box-sizing: border-box;
+}
+
+.sg-cmd-input {
+  width: 100% !important;
+  box-sizing: border-box !important;
+  font-size: 14px !important;
+  padding: 11px 14px !important;
+  border: none !important;
+  border-bottom: 1px solid #d2ddef !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  background: #ffffff !important;
+  color: #0f172a !important;
+}
+
+.sg-cmd-input:focus {
+  border-bottom-color: #3b5998 !important;
+  box-shadow: none !important;
+  outline: none !important;
+}
+
+.sg-cmd-list {
+  max-height: 320px;
+  overflow-y: auto;
+}
+
+.sg-cmd-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 8px 14px;
+  border: none;
+  border-bottom: 1px solid #f1f5f9;
+  border-radius: 0 !important;
+  background: #ffffff;
+  text-align: left;
+  cursor: pointer;
+  font-size: 13px;
+  color: #1e293b;
+}
+
+.sg-cmd-item.is-active,
+.sg-cmd-item:hover {
+  background: #e8effa;
+  color: #1e3a6d;
+}
+
+.sg-cmd-cat {
+  font-size: 11px;
+  color: #64748b;
+  flex-shrink: 0;
+}
+
+.sg-cmd-empty {
+  padding: 16px;
+  text-align: center;
+  font-size: 12.5px;
+  color: #64748b;
+}
+
+/* ==========================================================================
+   Frequência Semântica (Turma Virtual -> Mapa de Frequências)
+   ========================================================================== */
+
+.sg-att-present {
+  color: #15803d !important;
+  font-weight: 600 !important;
+}
+
+.sg-att-absent {
+  color: #b91c1c !important;
+  font-weight: 600 !important;
+  background-color: #fef2f2 !important;
+}
+
+/* ==========================================================================
+   Painel de Notas e Frequência no Portal (#turmas-portal)
+   ========================================================================== */
+
+.sg-acad-bar {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 36px;
+  padding: 6px 10px;
+  background: #f4f7fc;
+  border: 1px solid #d2ddef;
+  margin-bottom: 8px;
+  box-sizing: border-box;
+}
+
+.sg-acad-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.sg-acad-btn {
+  background: #edf2fa !important;
+  color: #1e3a6d !important;
+  border: 1px solid #b8c8df !important;
+  border-radius: 0 !important;
+  padding: 4px 10px !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  cursor: pointer !important;
+  white-space: nowrap !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.75) !important;
+}
+
+.sg-acad-btn:hover:not(:disabled) {
+  background: #dfe7f4 !important;
+  border-color: #9fb3d1 !important;
+}
+
+.sg-acad-btn:disabled {
+  opacity: 0.6;
+  cursor: wait !important;
+}
+
+.sg-acad-btn.is-cancel {
+  background: #fff1f2 !important;
+  color: #b91c1c !important;
+  border-color: #fecaca !important;
+}
+
+.sg-acad-status {
+  flex: 1;
+  min-width: 0;
+  text-align: right;
+  font-size: 11.5px;
+  color: #475569;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sg-acad-badges {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  margin-top: 6px;
+}
+
+.sg-acad-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  border: 1px solid #c4d2e7;
+  background: #f4f7fc;
+  color: #1e3a6d;
+  border-radius: 0 !important;
+  cursor: pointer;
+  line-height: 1.35 !important;
+  white-space: nowrap;
+}
+
+.sg-acad-badge:hover {
+  background: #e6edf8;
+  border-color: #3b5998;
+}
+
+.sg-acad-badge.is-good {
+  background: #f0fdf4;
+  border-color: #bbf7d0;
+  color: #15803d;
+}
+
+.sg-acad-badge.is-warn {
+  background: #fffbeb;
+  border-color: #fde68a;
+  color: #b45309;
+}
+
+.sg-acad-badge.is-bad {
+  background: #fef2f2;
+  border-color: #fecaca;
+  color: #b91c1c;
+}
+
+/* Modal de Detalhes (Notas e Frequência) */
+.sg-acad-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.35);
+  z-index: 100001;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.sg-acad-backdrop.is-open {
+  display: flex;
+}
+
+.sg-acad-modal {
+  width: 100%;
+  max-width: 680px;
+  max-height: 85vh;
+  display: flex;
+  flex-direction: column;
+  background: #ffffff;
+  border: 1px solid #b8c8df;
+  border-radius: 0 !important;
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.2);
+}
+
+.sg-acad-modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  background: #dfe7f4;
+  border-bottom: 1px solid #b8c8df;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7);
+}
+
+.sg-acad-modal-title {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #1e3a6d;
+}
+
+.sg-acad-modal-close {
+  background: transparent;
+  border: 1px solid transparent;
+  color: #334155;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1;
+  padding: 2px 7px;
+  cursor: pointer;
+  border-radius: 0 !important;
+}
+
+.sg-acad-modal-close:hover {
+  background: #edf2fa;
+  border-color: #b8c8df;
+}
+
+.sg-acad-modal-body {
+  padding: 14px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.sg-acad-section h5 {
+  margin: 0 0 8px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #1e3a6d;
+  border-bottom: 1px solid #d2ddef;
+  padding-bottom: 4px;
+}
+
+.sg-acad-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+}
+
+.sg-acad-table th,
+.sg-acad-table td {
+  border: 1px solid #d2ddef;
+  padding: 6px 8px;
+  text-align: left;
+}
+
+.sg-acad-table th {
+  background: #f4f7fc;
+  color: #334155;
+  font-weight: 600;
+}
+
+.sg-acad-table th.sg-acad-has-tip {
+  cursor: help;
+  text-decoration: underline dotted #64748b;
+  text-underline-offset: 3px;
+}
+
+.sg-acad-att-bar-wrap {
+  height: 14px;
+  background: #e2e8f0;
+  border: 1px solid #cbd5e1;
+  position: relative;
+  margin-bottom: 8px;
+}
+
+.sg-acad-att-bar {
+  height: 100%;
+  background: #3b5998;
+}
+
+.sg-acad-att-bar.is-good { background: #16a34a; }
+.sg-acad-att-bar.is-warn { background: #d97706; }
+.sg-acad-att-bar.is-bad { background: #dc2626; }
+
+.sg-acad-att-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  font-size: 12.5px;
+  color: #334155;
+  margin-bottom: 10px;
+}
+
+.sg-acad-muted {
+  font-size: 12.5px;
+  color: #64748b;
+  margin: 0;
+}
+
+.sg-acad-calc {
+  margin-top: 10px;
+  padding: 8px 10px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  border: 1px solid #d2ddef;
+  background: #f4f7fc;
+  color: #1e293b;
+}
+
+.sg-acad-calc.is-good {
+  background: #f0fdf4;
+  border-color: #bbf7d0;
+  color: #15803d;
+}
+
+.sg-acad-calc.is-warn {
+  background: #fffbeb;
+  border-color: #fde68a;
+  color: #92400e;
+}
+
+.sg-acad-calc.is-bad {
+  background: #fef2f2;
+  border-color: #fecaca;
+  color: #b91c1c;
+}
+
+.sg-acad-sim {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.sg-acad-sim input {
+  width: 72px !important;
+  padding: 3px 6px !important;
+  font-size: 12.5px !important;
+}
+
+.sg-acad-formula {
+  margin-top: 6px;
+  font-size: 12px;
+  color: #475569;
+  line-height: 1.4;
+}
