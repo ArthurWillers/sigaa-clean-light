@@ -13,9 +13,10 @@ flowchart TD
     B --> C[Ajustes > Apps > Safari > Extensões > Userscripts<br/>Ativar extensão e permitir no domínio do SIG]
     C --> D[Criar Atalho no app Atalhos / Shortcuts]
     D --> E[Ação: Obter Conteúdo de URL<br/>URL Raw do sigaa-clean.user.js]
-    E --> F[Ação: Salvar Arquivo<br/>Perguntar Onde Salvar: Off<br/>Destino: pasta Userscripts<br/>Subcaminho: sigaa-clean.user.js<br/>Substituir se Existir: On]
-    F --> G[Opcional: Adicionar à Tela de Início ou<br/>criar Automação por horário]
-    G --> H[Pronto: Script ativo no Safari e atualizável com 1 toque]
+    E --> F[Ação: Definir Nome / Set Name<br/>Nome: sigaa-clean.user.js<br/>Não Incluir Extensão: On]
+    F --> G[Ação: Salvar Arquivo / Save File<br/>Entrada: Item Renomeado<br/>Perguntar Onde Salvar: Off<br/>Destino: pasta Userscripts<br/>Subcaminho: em branco<br/>Substituir se Existir: On]
+    G --> H[Opcional: Adicionar à Tela de Início ou<br/>criar Automação por horário]
+    H --> I[Pronto: Script ativo no Safari e atualizável com 1 toque]
 ```
 
 ---
@@ -55,15 +56,21 @@ O `raw.githubusercontent.com` costuma manter cache por cerca de 5 minutos. Para 
    ```
    *(Com o anti-cache opcional: `https://raw.githubusercontent.com/ArthurWillers/sigaa-clean-light/main/userscript/sigaa-clean.user.js?t=[Data Formatada]`)*
 
-3. Adicione a ação **Salvar Arquivo (Save File)** (usando o resultado de **Conteúdo de URL (Contents of URL)**) e toque na setinha para expandir as opções:
+3. Adicione a ação **Definir Nome (Set Name)** *(passo obrigatório)*:
+   - **Entrada**: `Conteúdo de URL (Contents of URL)`
+   - **Nome**: `sigaa-clean.user.js`
+   - Toque na setinha (`>`) para expandir e **ative** a opção **Não Incluir Extensão de Arquivo (Don't Include File Extension)**.
+     > Isso impede o iOS de remover o `.js` ou adicionar `.txt` ao salvar (sem isso, o app **Userscripts** não reconhece o script).
+
+4. Adicione a ação **Salvar Arquivo (Save File)** e expanda as opções:
+   > **Atenção na entrada:** garanta que o bloco esteja salvando **Item Renomeado (Renamed Item)** (saída do bloco `Set Name` anterior) e **não** `Contents of URL`.
    - **Perguntar Onde Salvar (Ask Where to Save)**: **Desativado (Off)**
    - **Destino (Destination)**: toque em **Atalhos (Shortcuts)** e selecione exatamente a pasta `Userscripts` configurada no passo 1
-   - **Subcaminho (Subpath)**: `sigaa-clean.user.js`
-     > **Importante:** digite **apenas** `sigaa-clean.user.js` — **não** repita o nome da pasta `Userscripts/` aqui, senão o arquivo será salvo dentro de uma subpasta duplicada e não será carregado.
+   - **Subcaminho (Subpath)**: **deixar em branco** *(como o nome completo já foi definido no bloco `Definir Nome (Set Name)`, não preencha nada aqui)*
    - **Substituir se Existir (Overwrite If File Exists)**: **Ativado (On)**
 
-4. *(Opcional)* Adicione **Mostrar Notificação (Show Notification)** no final com o texto `SIG Clean atualizado!`.
-5. Execute o atalho uma vez tocando no botão **▶**.
+5. *(Opcional)* Adicione **Mostrar Notificação (Show Notification)** no final com o texto `SIG Clean atualizado!`.
+6. Execute o atalho uma vez tocando no botão **▶**.
 
 ---
 

@@ -1834,10 +1834,19 @@
     }
 
     if (document.body) {
-      document.body.classList.toggle(
-        "sg-hide-official-mobile",
-        Boolean(settings.enabled && settings.hideOfficialMobile)
-      );
+      const hideMob = Boolean(settings.enabled && settings.hideOfficialMobile);
+      document.body.classList.toggle("sg-hide-official-mobile", hideMob);
+      for (const el of document.querySelectorAll("a, button")) {
+        const txt = normalizeText(el.textContent || "");
+        if (txt === "modo mobile" || txt === "versao mobile") {
+          const holder = el.closest("p, div[align='center'], center");
+          const target =
+            holder && normalizeText(holder.textContent || "").includes("modo mobile") && holder.children.length <= 3
+              ? holder
+              : el;
+          target.style.display = hideMob ? "none" : "";
+        }
+      }
     }
   };
 

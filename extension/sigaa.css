@@ -3109,16 +3109,6 @@ table.participantes tr td {
   }
 
   /* Oculta atalho do "Modo Mobile | Modo Clássico" oficial do SIGAA (controlável pelo popup) */
-  body.sg-hide-official-mobile a[href*="modo=mobile"],
-  body.sg-hide-official-mobile a[href*="/mobile/"],
-  body.sg-hide-official-mobile div:has(> a[href*="modo=mobile"]),
-  body.sg-hide-official-mobile p:has(> a[href*="modo=mobile"]),
-  body.sg-hide-official-mobile p:has(> a[href*="modo=classico"]),
-  body.sg-hide-official-mobile center:has(> a[href*="modo=mobile"]),
-  body.sg-hide-official-mobile div:has(> a[href*="/mobile/"]),
-  body.sg-hide-official-mobile p:has(> a[href*="/mobile/"]) {
-    display: none !important;
-  }
 
   /* Trava rolagem do fundo quando qualquer drawer mobile estiver aberto (por último para vencer #baseLayout) */
   html:has(body.sg-mob-menu-open),
@@ -3134,4 +3124,16 @@ table.participantes tr td {
     max-height: 100vh !important;
     overscroll-behavior: none !important;
   }
+}
+
+/* Oculta atalho do "Modo Mobile | Modo Clássico" oficial em qualquer tela (controlável pelo popup) */
+body.sg-hide-official-mobile a[href*="modo=mobile"],
+body.sg-hide-official-mobile a[href*="/mobile/"],
+body.sg-hide-official-mobile div:has(> a[href*="modo=mobile"]),
+body.sg-hide-official-mobile p:has(> a[href*="modo=mobile"]),
+body.sg-hide-official-mobile p:has(> a[href*="modo=classico"]),
+body.sg-hide-official-mobile center:has(> a[href*="modo=mobile"]),
+body.sg-hide-official-mobile div:has(> a[href*="/mobile/"]),
+body.sg-hide-official-mobile p:has(> a[href*="/mobile/"]) {
+  display: none !important;
 }

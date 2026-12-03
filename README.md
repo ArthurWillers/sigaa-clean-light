@@ -38,9 +38,10 @@ flowchart TD
     C2 --> C3[Ajustes > Apps > Safari > Extensões > Userscripts<br/>Ativar extensão e permitir no domínio do SIGAA]
     C3 --> C4[Criar Atalho no app Shortcuts para baixar/atualizar]
     C4 --> C5[Ação: Get Contents of URL<br/>URL Raw do sigaa-clean.user.js]
-    C5 --> C6[Ação: Save File<br/>Ask Where to Save: Off<br/>Destination: pasta Userscripts<br/>Subpath: sigaa-clean.user.js<br/>Overwrite If File Exists: On]
-    C6 --> C7[Opcional: Adicionar à Tela de Início ou<br/>criar Automação por horário no Shortcuts]
-    C7 --> Z[Pronto: Script ativo no Safari e atualizável com 1 toque]
+    C5 --> C6[Ação: Set Name<br/>Nome: sigaa-clean.user.js<br/>Don't Include File Extension: On]
+    C6 --> C7[Ação: Save File<br/>Entrada: Renamed Item<br/>Ask Where to Save: Off<br/>Destination: pasta Userscripts<br/>Subpath: em branco<br/>Overwrite If File Exists: On]
+    C7 --> C8[Opcional: Adicionar à Tela de Início ou<br/>criar Automação por horário no Shortcuts]
+    C8 --> Z[Pronto: Script ativo no Safari e atualizável com 1 toque]
 
     %% Ramo Android
     B -->|Android| D1[Usar um navegador com suporte a extensões<br/>ex.: Firefox ou Edge — o Chrome mobile não suporta extensões]
