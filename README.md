@@ -26,34 +26,6 @@ Escolha o guia para a sua plataforma:
 👉 Link direto do userscript (para quem já tem gerenciador instalado):
 **[`sigaa-clean.user.js`](https://raw.githubusercontent.com/ArthurWillers/sigaa-clean-light/main/userscript/sigaa-clean.user.js)**
 
-### Visão geral da instalação no celular
-
-```mermaid
-flowchart TD
-    A[Instalar SIGAA Clean no Celular] --> B{Qual sistema?}
-
-    %% Ramo iOS
-    B -->|iOS / iPhone| C1[Instalar app 'Userscripts' na App Store]
-    C1 --> C2[Abrir app Userscripts e definir pasta padrão<br/>ex.: On My iPhone/Userscripts]
-    C2 --> C3[Ajustes > Apps > Safari > Extensões > Userscripts<br/>Ativar extensão e permitir no domínio do SIGAA]
-    C3 --> C4[Criar Atalho no app Shortcuts para baixar/atualizar]
-    C4 --> C5[Ação: Get Contents of URL<br/>URL Raw do sigaa-clean.user.js]
-    C5 --> C6[Ação: Set Name<br/>Nome: sigaa-clean.user.js<br/>Don't Include File Extension: On]
-    C6 --> C7[Ação: Save File<br/>Entrada: Renamed Item<br/>Ask Where to Save: Off<br/>Destination: pasta Userscripts<br/>Subpath: em branco<br/>Overwrite If File Exists: On]
-    C7 --> C8[Opcional: Adicionar à Tela de Início ou<br/>criar Automação por horário no Shortcuts]
-    C8 --> Z[Pronto: Script ativo no Safari e atualizável com 1 toque]
-
-    %% Ramo Android
-    B -->|Android| D1[Usar um navegador com suporte a extensões<br/>ex.: Firefox ou Edge — o Chrome mobile não suporta extensões]
-    D1 --> D2[Instalar extensão Violentmonkey ou Tampermonkey<br/>na loja de extensões do navegador]
-    D2 --> D3[Abrir a URL Raw do sigaa-clean.user.js no navegador]
-    D3 --> D4[Confirmar instalação na tela da extensão]
-    D4 --> D5[Atualização automática gerenciada pela extensão<br/>via @updateURL e @downloadURL]
-    D5 --> Z2[Pronto: Script ativo e atualizado automaticamente]
-```
-
----
-
 ## Desenvolvimento
 
 - Código-fonte em `extension/` (`sigaa.js`, `sigaa.css`, `popup.*`, `manifest.json`).
