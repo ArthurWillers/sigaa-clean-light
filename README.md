@@ -1,72 +1,61 @@
 # SIG Clean
 
-Tema limpo, cantos retos e melhorias de usabilidade para os sistemas do **SIG** (<a href="https://sig.iffarroupilha.edu.br/sigaa" target="_blank" rel="noopener noreferrer"><code>https://sig.iffarroupilha.edu.br</code></a>) do IFFar (**SIGAA**, **SIPAC**, **SIGGP**, **SIGPP**, **SIGED** e **SIGAdmin**), mantendo a identidade visual original.
+Tema limpo, cantos retos, responsividade mobile e melhorias de usabilidade para os sistemas do **SIG** ([`sig.iffarroupilha.edu.br`](https://sig.iffarroupilha.edu.br/sigaa)) do IFFar (**SIGAA**, **SIPAC**, **SIGGP**, **SIGPP**, **SIGED** e **SIGAdmin**), mantendo a identidade visual e os ícones originais.
 
-## O que muda
+## Recursos principais
 
-### Geral e Visual
-- **Tipografia Inter e leitura nítida**: corrige textos minúsculos (`6pt`–`10px`), melhora contraste, espaçamento das tabelas, formulários e títulos sem usar bordas arredondadas nem gradientes 3D antigos.
-- **Layout amplo e limpo**: remove o fundo quadriculado antigo, usa fundo neutro (`#fafafa`), cabeçalho/rodapé em toda a largura e painéis alinhados (mantendo os ícones originais do sistema).
-- **Popup de configuração** *(extensão)*: ligue ou desligue cada recurso individualmente direto pelo ícone da extensão na barra do navegador.
-- **Páginas de impressão intactas**: detecta atestados, históricos, declarações e relatórios com botão de imprimir para não alterar o layout A4 original.
-
-### Portal do Discente
-- **Notas e Frequência direto de cada Turma Virtual**: barra em **Turmas do Semestre** com coleta manual ou automática (a cada 30 min) das notas parciais (`Ver Notas`) e frequência real (`Mapa de Frequências`) de cada disciplina, exibindo badges clicáveis abaixo de cada matéria.
-- **Modal detalhado de Notas e Frequência**:
-  - Tabela com todas as avaliações cadastradas, tooltips com nome completo/peso/máximo e fórmula real da disciplina (`Média Ponderada`, `Média Aritmética` ou `Soma`).
-  - Cálculo automático de quanto você já tem na `NFSA` (considerando `0` nas avaliações em branco), quanto falta para `7,0`, quanto precisaria no exame (`NFPE = NFSA × 0,6 + NE × 0,4 ≥ 5,0`), além de simulador manual.
-  - Barra de frequência vs. mínimo de 75%, quantas faltas ainda restam (`pode +X`), quantas aulas faltam e lista de datas com falta.
-- **Horários legíveis**: exibe abaixo de códigos como `4N1234` uma legenda discreta (`Qua · Noite (1–4º)`).
-- **Menos ruído**: oculta o card amarelo de notícias/tutoriais (configurável no popup), o painel vazio de Comunidades Virtuais e o link `"Minhas avaliações não aparecem!?"`.
-
-### Navegação, Fóruns e Formulários
-- **Busca rápida global (`Ctrl+K`)**: encontre e abra disciplinas, tarefas/atividades, seções e tópicos da Turma Virtual, atalhos do cabeçalho e qualquer opção do menu sem caçar nos submenus.
-- **Turma Virtual (AVA)**: destaques em `Presente` / `Falta(s)` no `Mapa de Frequências` e hierarquia clara nos tópicos de aula e formulários.
-- **Drag & Drop de arquivos**: envolve campos `input[type="file"]` em uma área compacta para arrastar e soltar, mantendo o envio original.
-- **Calendário popover**: substitui o popup legado `jscalendar-DB` por um seletor limpo com escolha rápida de mês/ano, **Hoje** e **Limpar**.
+- **Visual limpo e legível**: tipografia Inter, fundo neutro (`#fafafa`), cantos retos (`border-radius: 0`), tabelas/formulários organizados e páginas de impressão (atestados, históricos, declarações) mantidas intactas.
+- **Notas & Frequência no Portal**: coleta direta de cada Turma Virtual (manual ou automática a cada 30 min) com badges clicáveis, modal detalhado, fórmulas reais (Média Ponderada, Aritmética, Soma e Ensino Médio com 2 semestres 40%/60%), cálculo de exame (`NFPE ≥ 5,0`) e simulador de `NFSA`.
+- **Turma Virtual padronizada**: converte turmas com Menu Superior para a mesma barra lateral esquerda, destaca `Presente`/`Falta(s)` no mapa de frequências e organiza tópicos de aula.
+- **Produtividade**: busca rápida global (`Ctrl+K`), troca direta de vínculo em 1 clique (quando houver 2 vínculos), legenda de horários (`4N1234` → `Qua · Noite (1–4º)`), drag & drop de arquivos, calendário popover e atalho para documentos pendentes de assinatura no **SIPAC**.
+- **Responsivo no celular (iOS e Android)**: layout adaptado para telas pequenas com barra superior fixa, drawers laterais para Menu, Perfil e Informações da turma, cards de disciplinas/atividades sem tabelas apertadas e lista vertical de notas no modal.
+- **Configurável no popup** *(extensão)*: ligue ou desligue qualquer recurso ou bloco ocultado (notícias, últimas atualizações, painéis vazios, link Modo Mobile) em tempo real.
 
 ---
 
 ## Instalação
 
-### Opção 1 — Userscript em 1 clique (Recomendado — todos os navegadores)
+Escolha o guia para a sua plataforma:
 
-Usando **Tampermonkey** ou **Violentmonkey**, a instalação é feita em 1 clique e recebe atualizações automáticas:
+| Plataforma | Método | Guia |
+| :--- | :--- | :--- |
+| **Desktop** (Chrome, Brave, Edge, Firefox...) | Userscript 1-clique ou Extensão local | [Guia para Desktop](docs/desktop.md) |
+| **iOS / iPadOS** (Safari) | App **Userscripts** + **Atalhos (Shortcuts)** | [Guia para iOS](docs/ios.md) |
+| **Android** (Firefox, Edge...) | **Violentmonkey** / **Tampermonkey** | [Guia para Android](docs/android.md) |
 
-1. Instale uma extensão de userscripts no seu navegador:
-   - **Chrome / Brave / Edge / Opera / Vivaldi**: <a href="https://chromewebstore.google.com/detail/violentmonkey/jinjaccalgkegednnccohejagnlnfdag" target="_blank" rel="noopener noreferrer">Violentmonkey</a> ou <a href="https://chromewebstore.google.com/detail/tampermonkey/dhdgffkkebhmkfjojejmpbldmpobfkfo" target="_blank" rel="noopener noreferrer">Tampermonkey</a>
-   - **Firefox / Zen / LibreWolf**: <a href="https://addons.mozilla.org/firefox/addon/violentmonkey/" target="_blank" rel="noopener noreferrer">Violentmonkey</a> ou <a href="https://addons.mozilla.org/firefox/addon/tampermonkey/" target="_blank" rel="noopener noreferrer">Tampermonkey</a>
-2. Clique no link abaixo para instalar o script:
+👉 Link direto do userscript (para quem já tem gerenciador instalado):
+**[`sigaa-clean.user.js`](https://raw.githubusercontent.com/ArthurWillers/sigaa-clean-light/main/userscript/sigaa-clean.user.js)**
 
-   👉 **<a href="https://raw.githubusercontent.com/ArthurWillers/sigaa-clean-light/main/userscript/sigaa-clean.user.js" target="_blank" rel="noopener noreferrer">Instalar SIG Clean (.user.js)</a>**
+### Visão geral da instalação no celular
 
-3. Na aba que abrir, clique em **Instalar** / **Confirmar instalação**.
-4. Acesse o SIGAA e recarregue a página (`F5`).
+```mermaid
+flowchart TD
+    A[Instalar SIGAA Clean no Celular] --> B{Qual sistema?}
 
----
+    %% Ramo iOS
+    B -->|iOS / iPhone| C1[Instalar app 'Userscripts' na App Store]
+    C1 --> C2[Abrir app Userscripts e definir pasta padrão<br/>ex.: On My iPhone/Userscripts]
+    C2 --> C3[Ajustes > Apps > Safari > Extensões > Userscripts<br/>Ativar extensão e permitir no domínio do SIGAA]
+    C3 --> C4[Criar Atalho no app Shortcuts para baixar/atualizar]
+    C4 --> C5[Ação: Get Contents of URL<br/>URL Raw do sigaa-clean.user.js]
+    C5 --> C6[Ação: Save File<br/>Ask Where to Save: Off<br/>Destination: pasta Userscripts<br/>Subpath: sigaa-clean.user.js<br/>Overwrite If File Exists: On]
+    C6 --> C7[Opcional: Adicionar à Tela de Início ou<br/>criar Automação por horário no Shortcuts]
+    C7 --> Z[Pronto: Script ativo no Safari e atualizável com 1 toque]
 
-### Opção 2 — Extensão (sem Tampermonkey, com popup de ajustes)
-
-Baixe o arquivo **`sigaa-clean.zip`** na página de <a href="https://github.com/ArthurWillers/sigaa-clean-light/releases/latest" target="_blank" rel="noopener noreferrer"><strong>Releases</strong></a> e extraia a pasta no seu computador (ou faça `git clone` deste repositório e use a pasta `extension/`).
-
-#### Chrome / Chromium / Brave / Edge / Opera
-1. Abra a página de extensões do navegador (`chrome://extensions`, `brave://extensions`, `edge://extensions` ou `opera://extensions`).
-2. Ative o **Modo do desenvolvedor**.
-3. Clique em **Carregar sem compactação** (*Load unpacked*) e selecione a pasta `extension/`.
-
-#### Mozilla Firefox / Zen / LibreWolf
-> O Firefox exige assinatura para extensões permanentes fora da loja Mozilla. Para uso permanente no Firefox sem loja, recomendamos a **Opção 1 (Violentmonkey/Tampermonkey)**.
-
-Para testar temporariamente como extensão:
-1. Abra `about:debugging#/runtime/this-firefox`.
-2. Clique em **Carregar extensão temporária...**.
-3. Selecione o arquivo `manifest.json` dentro da pasta `extension/`.
+    %% Ramo Android
+    B -->|Android| D1[Usar um navegador com suporte a extensões<br/>ex.: Firefox ou Edge — o Chrome mobile não suporta extensões]
+    D1 --> D2[Instalar extensão Violentmonkey ou Tampermonkey<br/>na loja de extensões do navegador]
+    D2 --> D3[Abrir a URL Raw do sigaa-clean.user.js no navegador]
+    D3 --> D4[Confirmar instalação na tela da extensão]
+    D4 --> D5[Atualização automática gerenciada pela extensão<br/>via @updateURL e @downloadURL]
+    D5 --> Z2[Pronto: Script ativo e atualizado automaticamente]
+```
 
 ---
 
 ## Desenvolvimento
 
-- Os arquivos fonte ficam em `extension/` (`sigaa.js`, `sigaa.css`, `popup.*`, `manifest.json`).
+- Código-fonte em `extension/` (`sigaa.js`, `sigaa.css`, `popup.*`, `manifest.json`).
 - O userscript em `userscript/sigaa-clean.user.js` é gerado automaticamente a partir de `extension/`:
 
 ```bash

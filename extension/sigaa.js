@@ -5,6 +5,9 @@
     enableAcademicPanel: true,
     autoSync: true,
     hideNews: true,
+    hideUpdates: true,
+    hideEmptyPanels: true,
+    hideOfficialMobile: true,
     enableFileDrop: true,
     enableCalendar: true,
     enableSchedule: true,
@@ -1149,7 +1152,7 @@
   };
 
   const ensureAcadModal = () => {
-    if (acadBackdrop) return acadBackdrop;
+    if (acadBackdrop && acadBackdrop.isConnected) return acadBackdrop;
 
     acadBackdrop = document.createElement("div");
     acadBackdrop.className = "sg-acad-backdrop";
@@ -1164,23 +1167,28 @@
     `;
     document.body.appendChild(acadBackdrop);
 
-    const closeModal = () => acadBackdrop.classList.remove("is-open");
+    const closeModal = (e) => {
+      if (e) e.stopPropagation();
+      acadBackdrop.classList.remove("is-open");
+    };
     acadBackdrop.querySelector(".sg-acad-modal-close").addEventListener("click", closeModal);
     acadBackdrop.addEventListener("click", (e) => {
-      if (e.target === acadBackdrop) closeModal();
+      if (e.target === acadBackdrop) closeModal(e);
     });
     document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape" && acadBackdrop.classList.contains("is-open")) closeModal();
+      if (e.key === "Escape" && acadBackdrop?.classList.contains("is-open")) closeModal();
     });
 
     return acadBackdrop;
   };
 
   const openAcadModal = (course) => {
+    closeMobileDrawers();
     const backdrop = ensureAcadModal();
     backdrop.querySelector(".sg-acad-modal-title").textContent = course.name;
     const body = backdrop.querySelector(".sg-acad-modal-body");
     body.innerHTML = "";
+    body.scrollTop = 0;
 
     // Seção 1: Notas
     const secGrades = document.createElement("div");
@@ -1815,17 +1823,38 @@
 
   const syncPortalNews = () => {
     const news = document.getElementById("noticias-portal");
-    if (!news) return;
-    news.style.display = settings.enabled && settings.hideNews ? "none" : "";
+    if (news) {
+      news.style.display = settings.enabled && settings.hideNews ? "none" : "";
+    }
+
+    const updatesBox = document.getElementById("atualizacoes-turma");
+    const updatesTable = updatesBox?.closest("table.subFormulario");
+    if (updatesTable) {
+      updatesTable.style.display = settings.enabled && settings.hideUpdates ? "none" : "";
+    }
+
+    if (document.body) {
+      document.body.classList.toggle(
+        "sg-hide-official-mobile",
+        Boolean(settings.enabled && settings.hideOfficialMobile)
+      );
+    }
   };
 
   const hideEmptyPortalPanels = () => {
-    for (const panel of document.querySelectorAll(".simple-panel:not([data-sg-checked])")) {
-      panel.dataset.sgChecked = "1";
-      const h4 = panel.querySelector(":scope > h4");
-      const title = normalizeText(h4?.textContent || "");
-      if (title.includes("comunidades virtuais") && !panel.querySelector("a, tbody tr")) {
-        panel.style.display = "none";
+    const shouldHide = Boolean(settings.enabled && settings.hideEmptyPanels);
+
+    for (const panel of document.querySelectorAll(".simple-panel")) {
+      if (!panel.dataset.sgChecked) {
+        panel.dataset.sgChecked = "1";
+        const h4 = panel.querySelector(":scope > h4");
+        const title = normalizeText(h4?.textContent || "");
+        if (title.includes("comunidades virtuais") && !panel.querySelector("a, tbody tr")) {
+          panel.dataset.sgEmptyPanel = "1";
+        }
+      }
+      if (panel.dataset.sgEmptyPanel === "1") {
+        panel.style.display = shouldHide ? "none" : "";
       }
     }
 
@@ -1834,8 +1863,8 @@
       for (const a of avalPortal.querySelectorAll("a")) {
         if (normalizeText(a.textContent).includes("minhas avaliacoes nao aparecem")) {
           const holder = a.closest("div.mais, p, tr");
-          if (holder && holder !== avalPortal) holder.style.display = "none";
-          else a.style.display = "none";
+          const target = holder && holder !== avalPortal ? holder : a;
+          target.style.display = shouldHide ? "none" : "";
         }
       }
     }
@@ -2168,9 +2197,48 @@
     }
   };
 
+  let savedMobileScrollY = 0;
+  let mobileScrollLocked = false;
+
+  const setMobileScrollLock = (locked) => {
+    if (!document.body) return;
+    if (locked && !mobileScrollLocked) {
+      savedMobileScrollY = window.scrollY || document.documentElement.scrollTop || 0;
+      mobileScrollLocked = true;
+      document.body.style.position = "fixed";
+      document.body.style.top = `-${savedMobileScrollY}px`;
+      document.body.style.left = "0";
+      document.body.style.right = "0";
+      document.body.style.width = "100%";
+      document.body.style.overflow = "hidden";
+      if (document.documentElement) document.documentElement.style.overflow = "hidden";
+    } else if (!locked && mobileScrollLocked) {
+      mobileScrollLocked = false;
+      document.body.style.position = "";
+      document.body.style.top = "";
+      document.body.style.left = "";
+      document.body.style.right = "";
+      document.body.style.width = "";
+      document.body.style.overflow = "";
+      if (document.documentElement) document.documentElement.style.overflow = "";
+      window.scrollTo(0, savedMobileScrollY);
+    }
+  };
+
   const closeMobileDrawers = () => {
     if (!document.body) return;
     document.body.classList.remove("sg-mob-menu-open", "sg-mob-profile-open", "sg-mob-tv-left-open", "sg-mob-tv-right-open");
+    setMobileScrollLock(false);
+  };
+
+  const openMobileDrawerClass = (cls) => {
+    if (!document.body) return;
+    const wasOpen = document.body.classList.contains(cls);
+    closeMobileDrawers();
+    if (!wasOpen) {
+      document.body.classList.add(cls);
+      setMobileScrollLock(true);
+    }
   };
 
   const initMobileChrome = () => {
@@ -2181,18 +2249,23 @@
     if (document.querySelector(".logon")) return;
     if (document.getElementById("sg-mob-bar")) return;
 
-    const isTv = Boolean(document.querySelector(".ui-layout-pane"));
+    const isTv = Boolean(
+      document.getElementById("baseLayout") ||
+      document.querySelector(".ui-layout-pane, .ui-layout-center, #barraEsquerda, #formMenuDrop")
+    );
     const isSipac = (window.location.pathname || "").toLowerCase().includes("/sipac/");
     const hasProfile = Boolean(document.getElementById("perfil-docente"));
     const hasTvRight = Boolean(document.getElementById("barraDireita"));
 
-    // Backdrop para fechar drawers ao tocar fora
+    // Backdrop para fechar drawers ao tocar fora (e bloqueia rolagem no fundo)
     let backdrop = document.getElementById("sg-mob-backdrop");
     if (!backdrop) {
       backdrop = document.createElement("div");
       backdrop.id = "sg-mob-backdrop";
       backdrop.className = "sg-mob-backdrop";
       backdrop.addEventListener("click", closeMobileDrawers);
+      backdrop.addEventListener("touchmove", (e) => e.preventDefault(), { passive: false });
+      backdrop.addEventListener("wheel", (e) => e.preventDefault(), { passive: false });
       document.body.appendChild(backdrop);
     }
 
@@ -2205,45 +2278,15 @@
     menuBtn.className = "sg-mob-btn";
     menuBtn.textContent = "☰ Menu";
     menuBtn.addEventListener("click", () => {
-      if (isTv) {
-        const wasOpen = document.body.classList.contains("sg-mob-tv-left-open");
-        closeMobileDrawers();
-        if (!wasOpen) document.body.classList.add("sg-mob-tv-left-open");
-      } else {
-        const wasOpen = document.body.classList.contains("sg-mob-menu-open");
-        closeMobileDrawers();
-        if (!wasOpen) document.body.classList.add("sg-mob-menu-open");
-      }
+      openMobileDrawerClass(isTv ? "sg-mob-tv-left-open" : "sg-mob-menu-open");
     });
 
     const titleEl = document.createElement("div");
     titleEl.className = "sg-mob-title";
-    if (isTv) {
-      const rawTitle =
-        document.getElementById("linkNomeTurma")?.textContent ||
-        document.getElementById("nomeTurma")?.textContent ||
-        "Turma Virtual";
-      titleEl.textContent = rawTitle.replace(/\s+/g, " ").trim();
-    } else {
-      titleEl.textContent = isSipac ? "SIPAC" : "SIGAA";
-    }
+    titleEl.textContent = isSipac ? "SIPAC" : "SIGAA";
 
     const rightWrap = document.createElement("div");
     rightWrap.className = "sg-mob-actions";
-
-    if (settings.enableQuickSearch) {
-      const searchBtn = document.createElement("button");
-      searchBtn.type = "button";
-      searchBtn.className = "sg-mob-btn is-icon";
-      searchBtn.setAttribute("aria-label", "Buscar");
-      searchBtn.textContent = "Buscar";
-      searchBtn.addEventListener("click", () => {
-        closeMobileDrawers();
-        if (!cmdInitialized) initQuickSearch();
-        openQuickSearchFn?.();
-      });
-      rightWrap.appendChild(searchBtn);
-    }
 
     if (isTv) {
       if (hasTvRight) {
@@ -2251,17 +2294,40 @@
         infoBtn.type = "button";
         infoBtn.className = "sg-mob-btn";
         infoBtn.textContent = "Info";
-        infoBtn.addEventListener("click", () => {
-          const wasOpen = document.body.classList.contains("sg-mob-tv-right-open");
-          closeMobileDrawers();
-          if (!wasOpen) document.body.classList.add("sg-mob-tv-right-open");
-        });
+        infoBtn.addEventListener("click", () => openMobileDrawerClass("sg-mob-tv-right-open"));
         rightWrap.appendChild(infoBtn);
       }
+    } else if (hasProfile) {
+      const profileBtn = document.createElement("button");
+      profileBtn.type = "button";
+      profileBtn.className = "sg-mob-btn";
+      profileBtn.textContent = "Perfil";
+      profileBtn.addEventListener("click", () => openMobileDrawerClass("sg-mob-profile-open"));
+      rightWrap.appendChild(profileBtn);
+    }
+
+    bar.appendChild(menuBtn);
+    bar.appendChild(titleEl);
+    bar.appendChild(rightWrap);
+    document.body.prepend(bar);
+
+    // Sub-barra limpa com o nome completo da turma + botão "← Turmas" (rola com a página)
+    if (isTv && !document.getElementById("sg-mob-tv-sub")) {
+      const rawTitle =
+        document.getElementById("linkNomeTurma")?.textContent ||
+        document.getElementById("nomeTurma")?.textContent ||
+        "Turma Virtual";
+      const subBar = document.createElement("div");
+      subBar.id = "sg-mob-tv-sub";
+      subBar.className = "sg-mob-tv-sub";
+
+      const nameEl = document.createElement("span");
+      nameEl.className = "sg-mob-tv-name";
+      nameEl.textContent = rawTitle.replace(/\s+/g, " ").trim();
 
       const exitBtn = document.createElement("button");
       exitBtn.type = "button";
-      exitBtn.className = "sg-mob-btn";
+      exitBtn.className = "sg-mob-tv-back";
       exitBtn.textContent = "← Turmas";
       exitBtn.addEventListener("click", () => {
         closeMobileDrawers();
@@ -2276,24 +2342,11 @@
           window.location.href = "/sigaa/verPortalDiscente.do";
         }
       });
-      rightWrap.appendChild(exitBtn);
-    } else if (hasProfile) {
-      const profileBtn = document.createElement("button");
-      profileBtn.type = "button";
-      profileBtn.className = "sg-mob-btn";
-      profileBtn.textContent = "Perfil";
-      profileBtn.addEventListener("click", () => {
-        const wasOpen = document.body.classList.contains("sg-mob-profile-open");
-        closeMobileDrawers();
-        if (!wasOpen) document.body.classList.add("sg-mob-profile-open");
-      });
-      rightWrap.appendChild(profileBtn);
-    }
 
-    bar.appendChild(menuBtn);
-    bar.appendChild(titleEl);
-    bar.appendChild(rightWrap);
-    document.body.prepend(bar);
+      subBar.appendChild(nameEl);
+      subBar.appendChild(exitBtn);
+      bar.insertAdjacentElement("afterend", subBar);
+    }
 
     // Drawer de navegação para páginas do Portal (não Turma Virtual)
     if (!isTv && !document.getElementById("sg-mob-drawer")) {
@@ -2405,9 +2458,20 @@
       profileEl.prepend(pHead);
     }
 
-    // Fechar drawer da Turma Virtual automaticamente ao clicar em um item da sidebar
+    // Cabeçalho com botão × para fechar drawers da Turma Virtual no mobile
     if (isTv) {
+      const addTvCloseHead = (container, title) => {
+        if (!container || container.querySelector(".sg-mob-tv-drawer-head")) return;
+        const h = document.createElement("div");
+        h.className = "sg-mob-tv-drawer-head";
+        h.innerHTML = `<span></span><button type="button" class="sg-mob-drawer-close" aria-label="Fechar">×</button>`;
+        h.querySelector("span").textContent = title;
+        h.querySelector(".sg-mob-drawer-close").addEventListener("click", closeMobileDrawers);
+        container.prepend(h);
+      };
+
       const leftSb = document.getElementById("sg-barraEsquerda") || document.getElementById("barraEsquerda");
+      addTvCloseHead(leftSb, "Menu da Turma");
       if (leftSb && !leftSb.dataset.sgMobBind) {
         leftSb.dataset.sgMobBind = "1";
         leftSb.addEventListener("click", (e) => {
@@ -2416,6 +2480,9 @@
           }
         });
       }
+
+      const rightSb = document.getElementById("barraDireita");
+      addTvCloseHead(rightSb, "Informações");
     }
   };
 
@@ -2425,6 +2492,7 @@
 
   const runEnhancers = () => {
     syncPortalNews();
+    hideEmptyPortalPanels();
     if (!settings.enabled || isPrintablePage()) {
       syncCss(false);
       cleanupConvertedSidebar();
@@ -2438,7 +2506,6 @@
     enhanceQuickSwitchVinculo();
     fixPortalForumTables();
     enhanceDropdownBounds();
-    hideEmptyPortalPanels();
     if (settings.enableAcademicPanel) {
       initAcademicPanel();
       enhanceAttendanceTable();

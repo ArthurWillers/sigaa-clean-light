@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "SIG Clean",
-  "version": "0.5.2",
+  "version": "0.5.3",
   "description": "Tipografia Inter, cantos retos, profundidade sutil, busca rápida (Ctrl+K), painel de notas e frequência por turma, drag & drop de arquivos, calendário e controle na barra para SIGAA, SIPAC e demais sistemas do SIG (IFFar).",
   "permissions": [
     "storage"
