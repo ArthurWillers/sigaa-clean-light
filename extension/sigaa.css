@@ -28,6 +28,33 @@ body {
   overflow-x: clip !important;
 }
 
+html:has(.ui-layout-pane),
+body:has(.ui-layout-pane),
+body.ui-layout-container {
+  overflow: hidden !important;
+  height: 100vh !important;
+  max-height: 100vh !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  background-color: #dfe8f6 !important;
+}
+
+#barraEsquerda.ui-layout-west,
+#conteudo.ui-layout-center,
+#barraDireita.ui-layout-east,
+.ui-layout-resizer-west,
+.ui-layout-resizer-east {
+  bottom: 30px !important;
+  height: auto !important;
+}
+
+.ui-layout-resizer-south {
+  bottom: 25px !important;
+  top: auto !important;
+  height: 5px !important;
+  background-color: #dfe8f6 !important;
+}
+
 body {
   font-size: 13px !important;
   line-height: 1.5 !important;
@@ -44,6 +71,20 @@ body {
   background-image: none !important;
   border: none !important;
   box-sizing: border-box !important;
+}
+
+body:not(.ui-layout-container):not(:has(.ui-layout-pane)) #container {
+  min-height: 100vh !important;
+  display: flex !important;
+  flex-direction: column !important;
+}
+
+body:not(.ui-layout-container):not(:has(.ui-layout-pane)) #container > #conteudo {
+  flex: 1 0 auto !important;
+}
+
+body:not(.ui-layout-container):not(:has(.ui-layout-pane)) #container > br {
+  display: none !important;
 }
 
 /* Zero bordas arredondadas em toda a extensão */
@@ -124,9 +165,19 @@ a:hover {
 #rodape:not(.ui-layout-south) {
   width: 100% !important;
   box-sizing: border-box !important;
+  margin-top: auto !important;
+  flex-shrink: 0 !important;
 }
 
 #rodape.ui-layout-south {
+  position: fixed !important;
+  bottom: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  top: auto !important;
+  height: 25px !important;
+  border-top: none !important;
+  z-index: 30 !important;
   display: flex !important;
   align-items: center !important;
   justify-content: center !important;
@@ -228,13 +279,29 @@ body:not(.sg-converted-sidebar) #cabecalho.ui-layout-north:has(#menuDropDown) #n
 }
 
 /* Menu superior do usuário (Portal) — mantém os ícones originais */
+#painel-usuario #menu-usuario ul {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  justify-content: flex-end !important;
+  gap: 4px !important;
+  width: auto !important;
+}
+
+#painel-usuario #menu-usuario li {
+  width: auto !important;
+  float: none !important;
+  margin: 0 !important;
+}
+
 #painel-usuario #menu-usuario a {
+  width: auto !important;
+  white-space: nowrap !important;
   background-color: #edf2fa !important;
   border: 1px solid #d2ddef !important;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.75) !important;
   background-repeat: no-repeat !important;
   background-position: 6px center !important;
-  padding: 4px 6px 4px 25px !important;
+  padding: 4px 10px 4px 25px !important;
   color: #1e3a6d !important;
   transition: background-color 0.12s ease, border-color 0.12s ease;
 }
@@ -917,6 +984,115 @@ input[type="radio"] {
 #noticias-portal {
   margin-top: 0 !important;
   margin-bottom: 14px !important;
+  background: #f4f7fc !important;
+  border: 1px solid #d2ddef !important;
+  padding: 10px 14px !important;
+  color: #1e293b !important;
+  box-sizing: border-box !important;
+}
+
+/* SIPAC / RichFaces Tabs, Painéis e Tabelas */
+.rich-tab-header {
+  background-image: none !important;
+  background-color: #f4f7fc !important;
+  border: 1px solid #d2ddef !important;
+  border-bottom: none !important;
+  border-radius: 0 !important;
+  padding: 6px 14px !important;
+  font-size: 12.5px !important;
+  font-weight: 600 !important;
+  color: #334155 !important;
+}
+
+.rich-tab-active {
+  background-color: #ffffff !important;
+  color: #1e3a6d !important;
+  border-top: 2px solid #3b5998 !important;
+  border-left-color: #b8c8df !important;
+  border-right-color: #b8c8df !important;
+}
+
+.rich-tabpanel-content {
+  background: #ffffff !important;
+  border: 1px solid #b8c8df !important;
+  border-radius: 0 !important;
+  padding: 12px 14px !important;
+  font-size: 13px !important;
+}
+
+.rich-table {
+  border-collapse: collapse !important;
+  border: 1px solid #d2ddef !important;
+}
+
+.rich-table-header,
+.rich-table-subheadercell {
+  background: #f4f7fc !important;
+  background-image: none !important;
+  color: #1e3a6d !important;
+  font-weight: 600 !important;
+  border-color: #d2ddef !important;
+  padding: 6px 9px !important;
+}
+
+.rich-table-cell {
+  border-color: #e2e8f0 !important;
+  padding: 6px 9px !important;
+  font-size: 13px !important;
+}
+
+.rich-panel {
+  border: 1px solid #d2ddef !important;
+  background: #ffffff !important;
+  border-radius: 0 !important;
+}
+
+.rich-panel-header {
+  background: #f4f7fc !important;
+  background-image: none !important;
+  border-bottom: 1px solid #d2ddef !important;
+  color: #1e3a6d !important;
+  font-weight: 700 !important;
+  padding: 8px 12px !important;
+}
+
+table[style*="font-size: 9px"] td,
+table[style*="font-size:9px"] td {
+  font-size: 12px !important;
+  line-height: 1.45 !important;
+}
+
+.sg-sipac-sign-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 12px;
+  margin: 0 0 12px;
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+  border-left: 3px solid #d97706;
+  border-radius: 0 !important;
+  color: #92400e;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.sg-sipac-sign-btn {
+  padding: 4px 10px !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  color: #1e3a6d !important;
+  background: #edf2fa !important;
+  border: 1px solid #b8c8df !important;
+  border-radius: 0 !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.75) !important;
+  cursor: pointer !important;
+  white-space: nowrap;
+}
+
+.sg-sipac-sign-btn:hover {
+  background: #dfe7f4 !important;
 }
 
 #turmas-portal {
@@ -1912,4 +2088,897 @@ table.participantes tr td {
   font-size: 12px;
   color: #475569;
   line-height: 1.4;
+}
+
+/* Evita sobreposição do rotator de Últimas Atualizações em qualquer tela */
+#atualizacoes-turma {
+  min-height: 48px !important;
+  padding-bottom: 0 !important;
+  overflow: hidden !important;
+}
+
+#atualizacoes-turma .rotator table {
+  position: static !important;
+  width: 100% !important;
+}
+
+/* ==========================================================================
+   Responsividade Mobile (Safari iOS / Telas <= 820px)
+   Desktop (> 820px) permanece 100% intacto
+   ========================================================================== */
+
+.sg-mob-bar,
+.sg-mob-drawer,
+.sg-mob-backdrop,
+.sg-mob-profile-head,
+.sg-acad-grades-mobile {
+  display: none !important;
+}
+
+@media (max-width: 820px) {
+  html,
+  body {
+    font-size: 14px !important;
+    width: 100% !important;
+    max-width: 100vw !important;
+    overflow-x: clip !important;
+    -webkit-text-size-adjust: 100% !important;
+  }
+
+  #container {
+    max-width: 100vw !important;
+    overflow-x: clip !important;
+  }
+
+  /* Contém modais/máscaras YUI (ex: #painel-mensagem-envio_c de 700px e modal de Módulos) */
+  .yui-panel-container,
+  .panel-container,
+  div[id$="_c"] {
+    max-width: calc(100vw - 16px) !important;
+    left: 8px !important;
+    right: 8px !important;
+    box-sizing: border-box !important;
+  }
+
+  .yui-panel-container .yui-panel,
+  .panel-container > .panel,
+  div[id$="_c"] > div {
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+  }
+
+  .yui-panel .bd,
+  div[id*="modulos"] .bd {
+    max-height: 70vh !important;
+    overflow-y: auto !important;
+  }
+
+  .mask,
+  #painel-mensagem-envio_mask,
+  .ext-el-mask {
+    width: 100vw !important;
+    max-width: 100vw !important;
+  }
+
+  /* Modal ExtJS de Módulos do SIGAA (.x-window) no mobile */
+  .x-window,
+  .x-window-plain,
+  div[id*="modulos"].x-window {
+    position: fixed !important;
+    left: 8px !important;
+    right: 8px !important;
+    top: calc(12px + env(safe-area-inset-top, 0px)) !important;
+    width: calc(100vw - 16px) !important;
+    max-width: calc(100vw - 16px) !important;
+    height: auto !important;
+    max-height: calc(100vh - 24px) !important;
+    box-sizing: border-box !important;
+  }
+
+  .x-window-bwrap,
+  .x-window-mc,
+  .x-window-body,
+  .x-window-body > div {
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+  }
+
+  .x-window-body {
+    height: auto !important;
+    max-height: calc(100vh - 80px) !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    -webkit-overflow-scrolling: touch !important;
+  }
+
+  .x-window-body ul,
+  div[id*="modulos"] ul {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 6px !important;
+    width: 100% !important;
+    padding: 6px !important;
+    margin: 0 !important;
+    box-sizing: border-box !important;
+  }
+
+  .x-window-body li,
+  div[id*="modulos"] li {
+    width: auto !important;
+    float: none !important;
+    margin: 0 !important;
+    box-sizing: border-box !important;
+  }
+
+  .x-shadow {
+    display: none !important;
+  }
+
+  /* Barra superior fixa mobile (Portal e Turma Virtual) */
+  .sg-mob-bar {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 8px !important;
+    position: sticky !important;
+    top: 0 !important;
+    z-index: 9980 !important;
+    background: #2f4375 !important;
+    border-bottom: 2px solid #d99c44 !important;
+    padding: calc(8px + env(safe-area-inset-top, 0px)) 10px 8px !important;
+    color: #ffffff !important;
+    box-sizing: border-box !important;
+    width: 100% !important;
+  }
+
+  .sg-mob-title {
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    font-size: 13.5px !important;
+    font-weight: 700 !important;
+    color: #ffffff !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    text-align: center !important;
+  }
+
+  .sg-mob-actions {
+    display: flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+    flex-shrink: 0 !important;
+  }
+
+  .sg-mob-btn {
+    background: rgba(255, 255, 255, 0.14) !important;
+    border: 1px solid rgba(255, 255, 255, 0.28) !important;
+    border-radius: 0 !important;
+    color: #ffffff !important;
+    font-size: 12px !important;
+    font-weight: 600 !important;
+    padding: 6px 9px !important;
+    line-height: 1.1 !important;
+    cursor: pointer !important;
+    white-space: nowrap !important;
+    min-height: 32px !important;
+    box-shadow: none !important;
+  }
+
+  .sg-mob-btn:active {
+    background: rgba(255, 255, 255, 0.26) !important;
+  }
+
+  /* Backdrop dos drawers */
+  body.sg-mob-menu-open .sg-mob-backdrop,
+  body.sg-mob-profile-open .sg-mob-backdrop,
+  body.sg-mob-tv-left-open .sg-mob-backdrop,
+  body.sg-mob-tv-right-open .sg-mob-backdrop {
+    display: block !important;
+    position: fixed !important;
+    inset: 0 !important;
+    z-index: 9985 !important;
+    background: rgba(15, 23, 42, 0.45) !important;
+  }
+
+  /* Drawer de navegação do Portal */
+  .sg-mob-drawer {
+    display: flex !important;
+    flex-direction: column !important;
+    position: fixed !important;
+    top: 0 !important;
+    left: 0 !important;
+    bottom: 0 !important;
+    width: min(300px, 84vw) !important;
+    z-index: 9990 !important;
+    background: #ffffff !important;
+    border-right: 1px solid #b8c8df !important;
+    border-radius: 0 !important;
+    transform: translateX(-105%) !important;
+    transition: transform 0.18s ease !important;
+    box-sizing: border-box !important;
+  }
+
+  body.sg-mob-menu-open .sg-mob-drawer {
+    transform: translateX(0) !important;
+  }
+
+  .sg-mob-drawer-head {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 8px !important;
+    padding: calc(10px + env(safe-area-inset-top, 0px)) 12px 10px !important;
+    background: #dfe7f4 !important;
+    border-bottom: 1px solid #b8c8df !important;
+    color: #1e3a6d !important;
+    font-size: 13px !important;
+    font-weight: 700 !important;
+  }
+
+  .sg-mob-drawer-user {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .sg-mob-drawer-close {
+    background: transparent !important;
+    border: 1px solid #b8c8df !important;
+    border-radius: 0 !important;
+    color: #1e3a6d !important;
+    font-size: 18px !important;
+    line-height: 1 !important;
+    padding: 2px 8px !important;
+    cursor: pointer !important;
+  }
+
+  .sg-mob-drawer-body {
+    flex: 1 1 auto !important;
+    overflow-y: auto !important;
+    padding: 10px 12px 24px !important;
+    -webkit-overflow-scrolling: touch !important;
+  }
+
+  .sg-mob-sec {
+    margin-bottom: 14px !important;
+  }
+
+  .sg-mob-sec-title {
+    font-size: 11px !important;
+    font-weight: 700 !important;
+    text-transform: uppercase !important;
+    letter-spacing: 0.04em !important;
+    color: #64748b !important;
+    margin-bottom: 6px !important;
+  }
+
+  .sg-mob-shortcut-grid {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr !important;
+    gap: 6px !important;
+  }
+
+  .sg-mob-shortcut-btn {
+    padding: 8px 8px !important;
+    background: #f4f7fc !important;
+    border: 1px solid #d2ddef !important;
+    border-radius: 0 !important;
+    color: #1e3a6d !important;
+    font-size: 12px !important;
+    font-weight: 600 !important;
+    text-align: center !important;
+    cursor: pointer !important;
+  }
+
+  .sg-mob-acc {
+    border: 1px solid #d2ddef !important;
+    margin-bottom: 6px !important;
+    background: #ffffff !important;
+  }
+
+  .sg-mob-acc summary {
+    padding: 8px 10px !important;
+    background: #f4f7fc !important;
+    color: #1e3a6d !important;
+    font-size: 12.5px !important;
+    font-weight: 600 !important;
+    cursor: pointer !important;
+    list-style: none !important;
+  }
+
+  .sg-mob-acc-list {
+    display: flex !important;
+    flex-direction: column !important;
+    border-top: 1px solid #e2e8f0 !important;
+  }
+
+  .sg-mob-acc-item {
+    width: 100% !important;
+    padding: 9px 12px !important;
+    border: none !important;
+    border-bottom: 1px solid #edf2f7 !important;
+    border-radius: 0 !important;
+    background: #ffffff !important;
+    color: #1e293b !important;
+    font-size: 12.5px !important;
+    text-align: left !important;
+    cursor: pointer !important;
+  }
+
+  .sg-mob-acc-item:last-child {
+    border-bottom: none !important;
+  }
+
+  /* Oculta cabeçalho desktop quando .sg-mob-bar estiver ativa (mantém na tela de login) */
+  body:has(#sg-mob-bar) #cabecalho,
+  body:has(#sg-mob-bar) #menu-dropdown {
+    display: none !important;
+  }
+
+  /* Conteúdo principal do Portal ocupa 100% da largura */
+  #conteudo:not(.ui-layout-center),
+  body:not(:has(.ui-layout-container)) #container > form,
+  body:not(:has(.ui-layout-container)) #container > div:not(#cabecalho):not(#rodape):not(.yui-panel-container):not([id$="_c"]):not(.mask) {
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 10px 10px 20px !important;
+    box-sizing: border-box !important;
+  }
+
+  #portal-docente,
+  #main-docente {
+    width: 100% !important;
+    max-width: 100% !important;
+    float: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  /* Perfil lateral (#perfil-docente) vira drawer à direita no mobile */
+  #perfil-docente {
+    display: block !important;
+    visibility: visible !important;
+    position: fixed !important;
+    top: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    left: auto !important;
+    width: min(310px, 86vw) !important;
+    max-width: 86vw !important;
+    z-index: 9991 !important;
+    margin: 0 !important;
+    padding: 0 12px 24px !important;
+    background: #ffffff !important;
+    border-left: 1px solid #b8c8df !important;
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch !important;
+    float: none !important;
+    box-sizing: border-box !important;
+    transform: translateX(105%) !important;
+    transition: transform 0.18s ease !important;
+  }
+
+  .sg-mob-profile-head {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 8px !important;
+    margin: 0 -12px 12px !important;
+    padding: calc(10px + env(safe-area-inset-top, 0px)) 12px 10px !important;
+    background: #dfe7f4 !important;
+    border-bottom: 1px solid #b8c8df !important;
+    color: #1e3a6d !important;
+    font-size: 13px !important;
+    font-weight: 700 !important;
+  }
+
+  body.sg-mob-profile-open #perfil-docente {
+    transform: translateX(0) !important;
+  }
+
+  /* Turmas do Semestre em cards limpos no mobile */
+  #turmas-portal .sg-acad-bar {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 6px !important;
+    padding: 8px 10px !important;
+  }
+
+  #turmas-portal .sg-acad-actions {
+    display: flex !important;
+    gap: 6px !important;
+  }
+
+  #turmas-portal .sg-acad-btn {
+    flex: 1 1 auto !important;
+    min-height: 36px !important;
+    font-size: 13px !important;
+  }
+
+  #turmas-portal table:not(.subFormulario) thead {
+    display: none !important;
+  }
+
+  #turmas-portal table:not(.subFormulario) tbody tr {
+    display: block !important;
+    border-bottom: 1px solid #d2ddef !important;
+    padding: 8px 10px !important;
+  }
+
+  #turmas-portal table:not(.subFormulario) tbody tr td {
+    display: block !important;
+    width: 100% !important;
+    border: none !important;
+    padding: 2px 0 !important;
+    text-align: left !important;
+    background: transparent !important;
+  }
+
+  #turmas-portal table:not(.subFormulario) tbody tr td center {
+    text-align: left !important;
+  }
+
+  /* Oculta coluna vazia e coluna de Chat no mobile */
+  #turmas-portal table:not(.subFormulario) tbody tr td:nth-child(4),
+  #turmas-portal table:not(.subFormulario) tbody tr td:nth-child(5) {
+    display: none !important;
+  }
+
+  #turmas-portal td.descricao a {
+    font-size: 14px !important;
+    line-height: 1.35 !important;
+    display: inline-block !important;
+  }
+
+  #turmas-portal td.info {
+    font-size: 12px !important;
+    color: #475569 !important;
+  }
+
+  .sg-acad-badges {
+    gap: 5px !important;
+    margin-top: 6px !important;
+  }
+
+  .sg-acad-badge {
+    font-size: 11.5px !important;
+    padding: 4px 7px !important;
+    white-space: normal !important;
+    text-align: left !important;
+    line-height: 1.3 !important;
+  }
+
+  /* Modal de Notas & Frequência responsivo */
+  .sg-acad-modal-backdrop {
+    position: fixed !important;
+    inset: 0 !important;
+    width: 100vw !important;
+    max-width: 100vw !important;
+    padding: 8px !important;
+    box-sizing: border-box !important;
+  }
+
+  .sg-acad-modal {
+    width: 100% !important;
+    max-width: calc(100vw - 16px) !important;
+    min-width: 0 !important;
+    max-height: 88vh !important;
+    box-sizing: border-box !important;
+  }
+
+  .sg-acad-modal-body {
+    min-width: 0 !important;
+    padding: 12px !important;
+    overflow-x: hidden !important;
+  }
+
+  .sg-acad-section {
+    min-width: 0 !important;
+    max-width: 100% !important;
+  }
+
+  .sg-acad-grades-table {
+    display: none !important;
+  }
+
+  .sg-acad-grades-mobile {
+    display: flex !important;
+    flex-direction: column !important;
+    border: 1px solid #d2ddef !important;
+    background: #ffffff !important;
+  }
+
+  .sg-acad-grade-row {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 10px !important;
+    padding: 8px 10px !important;
+    border-bottom: 1px solid #e2e8f0 !important;
+  }
+
+  .sg-acad-grade-row:nth-child(even) {
+    background: #f8fafc !important;
+  }
+
+  .sg-acad-grade-row:last-child {
+    border-bottom: none !important;
+  }
+
+  .sg-acad-grade-meta {
+    min-width: 0 !important;
+    flex: 1 1 auto !important;
+  }
+
+  .sg-acad-grade-label {
+    font-size: 13px !important;
+    font-weight: 600 !important;
+    color: #1e3a6d !important;
+    line-height: 1.3 !important;
+  }
+
+  .sg-acad-grade-sub {
+    font-size: 11px !important;
+    color: #64748b !important;
+    line-height: 1.3 !important;
+    margin-top: 2px !important;
+  }
+
+  .sg-acad-grade-val {
+    font-size: 14px !important;
+    font-weight: 700 !important;
+    color: #0f172a !important;
+    white-space: nowrap !important;
+    flex-shrink: 0 !important;
+  }
+
+  .sg-acad-table {
+    display: table !important;
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+
+  /* Painéis do portal sem rolagem horizontal */
+  .simple-panel,
+  #atividades-portal,
+  #avaliacao-portal,
+  #forum-portal {
+    overflow-x: hidden !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+  }
+
+  /* Minhas atividades (#avaliacao-portal) em cards empilhados (sem tabela apertada) */
+  #avaliacao-portal table thead {
+    display: none !important;
+  }
+
+  #avaliacao-portal table,
+  #avaliacao-portal table tbody {
+    display: block !important;
+    width: 100% !important;
+  }
+
+  #avaliacao-portal table tbody tr {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    gap: 4px 6px !important;
+    padding: 9px 10px !important;
+    border-bottom: 1px solid #d2ddef !important;
+  }
+
+  #avaliacao-portal table tbody tr:last-child {
+    border-bottom: none !important;
+  }
+
+  #avaliacao-portal table tbody tr td {
+    display: block !important;
+    border: none !important;
+    padding: 0 !important;
+    background: transparent !important;
+    text-align: left !important;
+  }
+
+  /* Linha de cabeçalho do semestre (ex: 2026.2) */
+  #avaliacao-portal table tbody tr:has(td[colspan]) {
+    padding: 6px 10px !important;
+    background: #dfe7f4 !important;
+  }
+
+  #avaliacao-portal table tbody tr td[colspan] {
+    width: 100% !important;
+    font-size: 12.5px !important;
+    font-weight: 700 !important;
+    color: #1e3a6d !important;
+  }
+
+  /* Coluna 1: ícone de alerta (se vazio, não ocupa espaço) */
+  #avaliacao-portal table tbody tr:not(:has(td[colspan])) td:nth-child(1) {
+    width: auto !important;
+    flex: 0 0 auto !important;
+  }
+
+  #avaliacao-portal table tbody tr:not(:has(td[colspan])) td:nth-child(1):empty {
+    display: none !important;
+  }
+
+  /* Coluna 2: data compacta no topo do card */
+  #avaliacao-portal table tbody tr:not(:has(td[colspan])) td:nth-child(2) {
+    width: auto !important;
+    flex: 1 1 auto !important;
+    font-size: 11.5px !important;
+    font-weight: 600 !important;
+    color: #475569 !important;
+    line-height: 1.25 !important;
+  }
+
+  /* Coluna 3: atividade (o relevante) ocupando 100% da largura */
+  #avaliacao-portal table tbody tr:not(:has(td[colspan])) td:nth-child(3) {
+    flex: 0 0 100% !important;
+    width: 100% !important;
+    font-size: 13.5px !important;
+    line-height: 1.4 !important;
+    color: #0f172a !important;
+  }
+
+  /* Fórum do curso em blocos empilhados sem rolagem horizontal */
+  #forum-portal table thead {
+    display: none !important;
+  }
+
+  #forum-portal table,
+  #forum-portal table tbody {
+    display: block !important;
+    width: 100% !important;
+  }
+
+  #forum-portal table tbody tr {
+    display: block !important;
+    padding: 8px 10px !important;
+    border-bottom: 1px solid #d2ddef !important;
+  }
+
+  #forum-portal table tbody tr td {
+    display: inline-block !important;
+    width: auto !important;
+    border: none !important;
+    padding: 2px 6px 2px 0 !important;
+    font-size: 12px !important;
+    color: #475569 !important;
+  }
+
+  #forum-portal table tbody tr td:first-child {
+    display: block !important;
+    width: 100% !important;
+    font-size: 13.5px !important;
+    padding: 0 0 4px 0 !important;
+  }
+
+  #forum-portal table tbody tr td:last-child:has(img) {
+    display: none !important;
+  }
+
+  /* Busca rápida Ctrl+K no mobile */
+  .sg-cmd-backdrop {
+    position: fixed !important;
+    inset: 0 !important;
+    width: 100vw !important;
+    max-width: 100vw !important;
+    padding: 12px 8px !important;
+    box-sizing: border-box !important;
+  }
+
+  .sg-cmd-box {
+    width: 100% !important;
+    max-width: calc(100vw - 16px) !important;
+    box-sizing: border-box !important;
+  }
+
+  /* ========================================================================
+     Turma Virtual (AVA) no Mobile — Layout de 1 coluna + Drawers laterais
+     ======================================================================== */
+  html:has(.ui-layout-pane),
+  body:has(.ui-layout-pane),
+  body.ui-layout-container {
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    height: auto !important;
+    max-height: none !important;
+    background-color: #fafafa !important;
+  }
+
+  .ui-layout-resizer {
+    display: none !important;
+  }
+
+  #conteudo.ui-layout-center,
+  body.sg-converted-sidebar #conteudo.ui-layout-center {
+    position: static !important;
+    inset: auto !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    height: auto !important;
+    min-height: calc(100vh - 96px) !important;
+    border: none !important;
+    padding: 12px 12px 24px !important;
+    box-sizing: border-box !important;
+    overflow: visible !important;
+    background: #ffffff !important;
+  }
+
+  /* Menu esquerdo da Turma Virtual (nativo ou convertido) vira drawer */
+  #barraEsquerda.ui-layout-west,
+  #sg-barraEsquerda.sg-tv-sidebar {
+    position: fixed !important;
+    top: 0 !important;
+    left: 0 !important;
+    bottom: 0 !important;
+    right: auto !important;
+    width: min(275px, 82vw) !important;
+    height: 100vh !important;
+    z-index: 9992 !important;
+    padding-top: env(safe-area-inset-top, 0px) !important;
+    transform: translateX(-105%) !important;
+    transition: transform 0.18s ease !important;
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch !important;
+    border-right: 1px solid #b8c8df !important;
+  }
+
+  body.sg-mob-tv-left-open #barraEsquerda.ui-layout-west,
+  body.sg-mob-tv-left-open #sg-barraEsquerda.sg-tv-sidebar {
+    transform: translateX(0) !important;
+  }
+
+  /* Painel direito da Turma Virtual (Andamento/Notícias/Atividades) vira drawer */
+  #barraDireita.ui-layout-east,
+  body.sg-converted-sidebar #barraDireita.ui-layout-east {
+    position: fixed !important;
+    top: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    left: auto !important;
+    width: min(285px, 84vw) !important;
+    height: 100vh !important;
+    z-index: 9992 !important;
+    padding-top: env(safe-area-inset-top, 0px) !important;
+    background: #ffffff !important;
+    transform: translateX(105%) !important;
+    transition: transform 0.18s ease !important;
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch !important;
+    border-left: 1px solid #b8c8df !important;
+  }
+
+  body.sg-mob-tv-right-open #barraDireita.ui-layout-east,
+  body.sg-mob-tv-right-open.sg-converted-sidebar #barraDireita.ui-layout-east {
+    transform: translateX(0) !important;
+  }
+
+  /* Rodapé na Turma Virtual mobile volta para fluxo normal */
+  #rodape.ui-layout-south {
+    position: static !important;
+    height: auto !important;
+    padding: 10px 12px calc(10px + env(safe-area-inset-bottom, 0px)) !important;
+    text-align: center !important;
+  }
+
+  #rodape.ui-layout-south p {
+    white-space: normal !important;
+    line-height: 1.35 !important;
+  }
+
+  /* Tabelas internas da Turma Virtual (Notas, Frequência, Tarefas) */
+  .ui-layout-center table.listagem,
+  .ui-layout-center table.formulario,
+  .ui-layout-center table.subFormulario {
+    display: block !important;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch !important;
+    max-width: 100% !important;
+  }
+
+  /* Tela de login no mobile */
+  body:has(.logon) #painel-usuario {
+    display: none !important;
+  }
+
+  body:has(.logon) #conteudo > div[style*="width: 645px"],
+  body:has(.logon) #conteudo > div[style*="width:645px"],
+  body:has(.logon) #conteudo div[style*="width: 645px"],
+  body:has(.logon) #conteudo div[style*="width:645px"] {
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+    padding: 0 4px !important;
+  }
+
+  /* Grade 2x3 para os 6 sistemas (SIGAA, SIPAC, SIGGP, SIGPP, SIGED, SIGAdmin) */
+  body:has(.logon) table:has(td.painel),
+  body:has(.logon) table:has(td.painel) > tbody {
+    display: block !important;
+    width: 100% !important;
+  }
+
+  body:has(.logon) table:has(td.painel) > tbody > tr {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 6px !important;
+    width: 100% !important;
+  }
+
+  body:has(.logon) td.painel {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: auto !important;
+    min-height: 58px !important;
+    padding: 8px 6px !important;
+    box-sizing: border-box !important;
+    text-align: center !important;
+    font-size: 12px !important;
+  }
+
+  .logon {
+    max-width: 100% !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+  }
+
+  .logon form {
+    width: 100% !important;
+    box-sizing: border-box !important;
+    padding: 14px 12px !important;
+  }
+
+  .logon table {
+    width: 100% !important;
+  }
+
+  .logon input[type="text"],
+  .logon input[type="password"] {
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+    font-size: 16px !important;
+    min-height: 38px !important;
+  }
+
+  .logon input[type="submit"],
+  .logon button {
+    min-height: 38px !important;
+    padding: 8px 18px !important;
+    font-size: 14px !important;
+  }
+
+  /* Colunas de cadastro (Professor, Aluno, Familiares) empilhadas no mobile */
+  body:has(.logon) #conteudo > table:not(:has(td.painel)) > tbody > tr {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 12px !important;
+  }
+
+  body:has(.logon) #conteudo > table:not(:has(td.painel)) > tbody > tr > td {
+    display: block !important;
+    width: 100% !important;
+    padding: 6px 0 !important;
+  }
+
+  /* Oculta atalho do "Modo Mobile | Modo Clássico" oficial do SIGAA em telas pequenas */
+  a[href*="modo=mobile"],
+  a[href*="/mobile/"],
+  div:has(> a[href*="modo=mobile"]),
+  p:has(> a[href*="modo=mobile"]),
+  p:has(> a[href*="modo=classico"]),
+  center:has(> a[href*="modo=mobile"]),
+  div:has(> a[href*="/mobile/"]),
+  p:has(> a[href*="/mobile/"]) {
+    display: none !important;
+  }
 }

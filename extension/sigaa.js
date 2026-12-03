@@ -523,6 +523,43 @@
 
   let cmdBackdrop = null;
   let cmdInitialized = false;
+  let openQuickSearchFn = null;
+
+  const triggerThemeOfficeItem = (tr) => {
+    if (!tr) return;
+    for (const type of ["mousedown", "mouseup", "click"]) {
+      tr.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true }));
+    }
+  };
+
+  const buildThemeOfficeCategoryMap = (menuRoot) => {
+    const catMap = new Map();
+    if (!menuRoot) return catMap;
+    for (const td of menuRoot.querySelectorAll("td.ThemeOfficeMainItem")) {
+      const onmouseover = td.getAttribute("onmouseover") || "";
+      const m = /'(cmSubMenuID\d+)'/.exec(onmouseover);
+      const lbl = (td.textContent || "").replace(/\s+/g, " ").trim();
+      if (m && lbl) catMap.set(m[1], lbl);
+    }
+    // Propaga categoria pai para submenus aninhados (cmSubMenuID2, cmSubMenuID3, etc.)
+    let changed = true;
+    let guard = 0;
+    while (changed && guard < 8) {
+      changed = false;
+      guard += 1;
+      for (const tr of menuRoot.querySelectorAll("tr.ThemeOfficeMenuItem[onmouseover]")) {
+        const sub = tr.closest(".ThemeOfficeSubMenu");
+        const parentCat = sub && catMap.get(sub.id);
+        if (!parentCat) continue;
+        const m = /'(cmSubMenuID\d+)'/.exec(tr.getAttribute("onmouseover") || "");
+        if (m && !catMap.has(m[1])) {
+          catMap.set(m[1], parentCat);
+          changed = true;
+        }
+      }
+    }
+    return catMap;
+  };
 
   const normalizeText = (str) =>
     (str || "")
@@ -590,27 +627,15 @@
     // 6. Menu principal (JSCookMenu #menu-dropdown)
     const menuRoot = document.getElementById("menu-dropdown");
     if (menuRoot) {
-      const categoryMap = {};
-      for (const td of menuRoot.querySelectorAll("td.ThemeOfficeMainItem")) {
-        const onmouseover = td.getAttribute("onmouseover") || "";
-        const match = /'(cmSubMenuID\d+)'/.exec(onmouseover);
-        const label = (td.textContent || "").trim();
-        if (match && label) {
-          categoryMap[match[1]] = label;
-        }
-      }
+      const categoryMap = buildThemeOfficeCategoryMap(menuRoot);
 
       for (const tr of menuRoot.querySelectorAll("tr.ThemeOfficeMenuItem")) {
         const textEl = tr.querySelector(".ThemeOfficeMenuItemText");
         const label = (textEl?.textContent || "").trim();
         if (!label) continue;
         const subMenu = tr.closest(".ThemeOfficeSubMenu");
-        const category = (subMenu && categoryMap[subMenu.id]) || "Menu";
-        pushItem(label, category, () => {
-          for (const type of ["mousedown", "mouseup", "click"]) {
-            tr.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true }));
-          }
-        });
+        const category = (subMenu && categoryMap.get(subMenu.id)) || "Menu";
+        pushItem(label, category, () => triggerThemeOfficeItem(tr));
       }
     }
 
@@ -621,11 +646,15 @@
     if (cmdInitialized) return;
     cmdInitialized = true;
 
+    const isSipac = (window.location.pathname || "").toLowerCase().includes("/sipac/");
+    const placeholder = isSipac
+      ? "Buscar no SIPAC (ex: assinar, processos, restaurante)..."
+      : "Buscar disciplina, tarefa, turma, menu (ex: notas, cálculo)...";
     cmdBackdrop = document.createElement("div");
     cmdBackdrop.className = "sg-cmd-backdrop";
     cmdBackdrop.innerHTML = `
-      <div class="sg-cmd-box" role="dialog" aria-label="Busca rápida no SIGAA">
-        <input type="text" class="sg-cmd-input" placeholder="Buscar disciplina, tarefa, turma, menu (ex: notas, cálculo)...">
+      <div class="sg-cmd-box" role="dialog" aria-label="Busca rápida">
+        <input type="text" class="sg-cmd-input" placeholder="${placeholder}">
         <div class="sg-cmd-list"></div>
       </div>
     `;
@@ -712,6 +741,14 @@
       if (e.target === cmdBackdrop) closeCmd();
     });
 
+    const openCmd = () => {
+      input.value = "";
+      renderList();
+      cmdBackdrop.classList.add("is-open");
+      setTimeout(() => input.focus(), 0);
+    };
+    openQuickSearchFn = openCmd;
+
     document.addEventListener("keydown", (e) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
         if (!settings.enabled || !settings.enableQuickSearch) return;
@@ -719,10 +756,7 @@
         if (cmdBackdrop.classList.contains("is-open")) {
           closeCmd();
         } else {
-          input.value = "";
-          renderList();
-          cmdBackdrop.classList.add("is-open");
-          setTimeout(() => input.focus(), 0);
+          openCmd();
         }
       }
     });
@@ -737,27 +771,40 @@
   let acadBackdrop = null;
 
   const loadAcadCache = (cb) => {
+    const readLocal = () => {
+      try {
+        const raw = localStorage.getItem(ACAD_CACHE_KEY);
+        return raw ? JSON.parse(raw) : null;
+      } catch {
+        return null;
+      }
+    };
     if (typeof chrome !== "undefined" && chrome.storage?.local) {
-      chrome.storage.local.get([ACAD_CACHE_KEY], (res) => cb(res?.[ACAD_CACHE_KEY] || null));
-      return;
+      try {
+        chrome.storage.local.get([ACAD_CACHE_KEY], (res) => {
+          const val = res?.[ACAD_CACHE_KEY];
+          cb(val?.courses?.length ? val : readLocal());
+        });
+        return;
+      } catch {
+        // fallback para localStorage
+      }
     }
-    try {
-      const raw = localStorage.getItem(ACAD_CACHE_KEY);
-      cb(raw ? JSON.parse(raw) : null);
-    } catch {
-      cb(null);
-    }
+    cb(readLocal());
   };
 
   const saveAcadCache = (cache) => {
-    if (typeof chrome !== "undefined" && chrome.storage?.local) {
-      chrome.storage.local.set({ [ACAD_CACHE_KEY]: cache });
-      return;
-    }
     try {
       localStorage.setItem(ACAD_CACHE_KEY, JSON.stringify(cache));
     } catch {
       // ignore quota errors
+    }
+    if (typeof chrome !== "undefined" && chrome.storage?.local) {
+      try {
+        chrome.storage.local.set({ [ACAD_CACHE_KEY]: cache });
+      } catch {
+        // ignore storage errors
+      }
     }
   };
 
@@ -1142,11 +1189,14 @@
 
     if (course.grades?.pairs?.length) {
       const tbl = document.createElement("table");
-      tbl.className = "sg-acad-table";
+      tbl.className = "sg-acad-table sg-acad-grades-table";
       const thead = document.createElement("thead");
       const trH = document.createElement("tr");
       const tbody = document.createElement("tbody");
       const trB = document.createElement("tr");
+
+      const mobList = document.createElement("div");
+      mobList.className = "sg-acad-grades-mobile";
 
       for (const pair of course.grades.pairs) {
         const th = document.createElement("th");
@@ -1159,12 +1209,34 @@
         td.textContent = pair.value;
         trH.appendChild(th);
         trB.appendChild(td);
+
+        const row = document.createElement("div");
+        row.className = "sg-acad-grade-row";
+        const left = document.createElement("div");
+        left.className = "sg-acad-grade-meta";
+        const lbl = document.createElement("div");
+        lbl.className = "sg-acad-grade-label";
+        lbl.textContent = pair.label;
+        left.appendChild(lbl);
+        if (pair.tooltip) {
+          const sub = document.createElement("div");
+          sub.className = "sg-acad-grade-sub";
+          sub.textContent = pair.tooltip.replace(/\s*\n\s*/g, " · ");
+          left.appendChild(sub);
+        }
+        const val = document.createElement("div");
+        val.className = "sg-acad-grade-val";
+        val.textContent = pair.value && pair.value.trim() ? pair.value.trim() : "—";
+        row.appendChild(left);
+        row.appendChild(val);
+        mobList.appendChild(row);
       }
       thead.appendChild(trH);
       tbody.appendChild(trB);
       tbl.appendChild(thead);
       tbl.appendChild(tbody);
       secGrades.appendChild(tbl);
+      secGrades.appendChild(mobList);
 
       // Cálculo oficial (NFSA >= 7,0 e exame NFPE = NFSA*0,6 + NE*0,4 >= 5,0)
       const parseBrNum = (v) => {
@@ -1644,6 +1716,11 @@
         }
 
         courses.push({ name, grades, attendance });
+        if (!signal.aborted) {
+          const partialCache = { updatedAt: new Date().toISOString(), courses: [...courses] };
+          saveAcadCache(partialCache);
+          renderAcadBadges(partialCache);
+        }
       }
 
       if (!signal.aborted && courses.length) {
@@ -2020,6 +2097,328 @@
     }
   };
 
+  const enhanceSipacPendingSignatures = () => {
+    if (!(window.location.pathname || "").toLowerCase().includes("/sipac/")) return;
+    if (document.getElementById("sg-sipac-sign-bar")) return;
+    const menuRoot = document.getElementById("menu-dropdown");
+    if (!menuRoot) return;
+
+    let targetTr = null;
+    let pendingCount = 0;
+    for (const tr of menuRoot.querySelectorAll("tr.ThemeOfficeMenuItem")) {
+      const label = (tr.querySelector(".ThemeOfficeMenuItemText")?.textContent || "").replace(/\s+/g, " ").trim();
+      const m = /assinar\s+documentos\s*\((\d+)\)/i.exec(label);
+      if (m) {
+        pendingCount = parseInt(m[1], 10) || 0;
+        targetTr = tr;
+        break;
+      }
+    }
+    if (!targetTr || pendingCount <= 0) return;
+
+    const anchor =
+      document.querySelector("#portal-docente #main-docente") ||
+      document.getElementById("noticias-portal") ||
+      document.getElementById("conteudo");
+    if (!anchor) return;
+
+    const bar = document.createElement("div");
+    bar.id = "sg-sipac-sign-bar";
+    bar.className = "sg-sipac-sign-bar";
+
+    const msg = document.createElement("span");
+    msg.textContent =
+      pendingCount === 1
+        ? "Você tem 1 documento pendente para assinatura."
+        : `Você tem ${pendingCount} documentos pendentes para assinatura.`;
+
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "sg-sipac-sign-btn";
+    btn.textContent = `Assinar Documentos (${pendingCount})`;
+    btn.addEventListener("click", () => triggerThemeOfficeItem(targetTr));
+
+    bar.appendChild(msg);
+    bar.appendChild(btn);
+
+    if (anchor.id === "noticias-portal") {
+      anchor.parentNode.insertBefore(bar, anchor);
+    } else {
+      const menuDrop = anchor.querySelector("#menu-dropdown");
+      if (menuDrop && menuDrop.nextSibling) {
+        anchor.insertBefore(bar, menuDrop.nextSibling);
+      } else {
+        anchor.insertBefore(bar, anchor.firstChild);
+      }
+    }
+  };
+
+  /* ========================================================================
+     5c. Responsividade Mobile (Viewport, Topbar e Drawers para Portal & AVA)
+     ======================================================================== */
+
+  const ensureMobileViewport = () => {
+    if (!document.head || isPrintablePage() || !settings.enabled || !settings.enableCss) return;
+    if (!document.querySelector('meta[name="viewport"]')) {
+      const meta = document.createElement("meta");
+      meta.name = "viewport";
+      meta.content = "width=device-width, initial-scale=1, viewport-fit=cover";
+      meta.dataset.sgViewport = "1";
+      document.head.appendChild(meta);
+    }
+  };
+
+  const closeMobileDrawers = () => {
+    if (!document.body) return;
+    document.body.classList.remove("sg-mob-menu-open", "sg-mob-profile-open", "sg-mob-tv-left-open", "sg-mob-tv-right-open");
+  };
+
+  const initMobileChrome = () => {
+    if (!document.body || isPrintablePage() || !settings.enabled || !settings.enableCss) return;
+    ensureMobileViewport();
+
+    // Não cria barra mobile na tela de login
+    if (document.querySelector(".logon")) return;
+    if (document.getElementById("sg-mob-bar")) return;
+
+    const isTv = Boolean(document.querySelector(".ui-layout-pane"));
+    const isSipac = (window.location.pathname || "").toLowerCase().includes("/sipac/");
+    const hasProfile = Boolean(document.getElementById("perfil-docente"));
+    const hasTvRight = Boolean(document.getElementById("barraDireita"));
+
+    // Backdrop para fechar drawers ao tocar fora
+    let backdrop = document.getElementById("sg-mob-backdrop");
+    if (!backdrop) {
+      backdrop = document.createElement("div");
+      backdrop.id = "sg-mob-backdrop";
+      backdrop.className = "sg-mob-backdrop";
+      backdrop.addEventListener("click", closeMobileDrawers);
+      document.body.appendChild(backdrop);
+    }
+
+    const bar = document.createElement("header");
+    bar.id = "sg-mob-bar";
+    bar.className = `sg-mob-bar${isTv ? " is-tv" : ""}`;
+
+    const menuBtn = document.createElement("button");
+    menuBtn.type = "button";
+    menuBtn.className = "sg-mob-btn";
+    menuBtn.textContent = "☰ Menu";
+    menuBtn.addEventListener("click", () => {
+      if (isTv) {
+        const wasOpen = document.body.classList.contains("sg-mob-tv-left-open");
+        closeMobileDrawers();
+        if (!wasOpen) document.body.classList.add("sg-mob-tv-left-open");
+      } else {
+        const wasOpen = document.body.classList.contains("sg-mob-menu-open");
+        closeMobileDrawers();
+        if (!wasOpen) document.body.classList.add("sg-mob-menu-open");
+      }
+    });
+
+    const titleEl = document.createElement("div");
+    titleEl.className = "sg-mob-title";
+    if (isTv) {
+      const rawTitle =
+        document.getElementById("linkNomeTurma")?.textContent ||
+        document.getElementById("nomeTurma")?.textContent ||
+        "Turma Virtual";
+      titleEl.textContent = rawTitle.replace(/\s+/g, " ").trim();
+    } else {
+      titleEl.textContent = isSipac ? "SIPAC" : "SIGAA";
+    }
+
+    const rightWrap = document.createElement("div");
+    rightWrap.className = "sg-mob-actions";
+
+    if (settings.enableQuickSearch) {
+      const searchBtn = document.createElement("button");
+      searchBtn.type = "button";
+      searchBtn.className = "sg-mob-btn is-icon";
+      searchBtn.setAttribute("aria-label", "Buscar");
+      searchBtn.textContent = "Buscar";
+      searchBtn.addEventListener("click", () => {
+        closeMobileDrawers();
+        if (!cmdInitialized) initQuickSearch();
+        openQuickSearchFn?.();
+      });
+      rightWrap.appendChild(searchBtn);
+    }
+
+    if (isTv) {
+      if (hasTvRight) {
+        const infoBtn = document.createElement("button");
+        infoBtn.type = "button";
+        infoBtn.className = "sg-mob-btn";
+        infoBtn.textContent = "Info";
+        infoBtn.addEventListener("click", () => {
+          const wasOpen = document.body.classList.contains("sg-mob-tv-right-open");
+          closeMobileDrawers();
+          if (!wasOpen) document.body.classList.add("sg-mob-tv-right-open");
+        });
+        rightWrap.appendChild(infoBtn);
+      }
+
+      const exitBtn = document.createElement("button");
+      exitBtn.type = "button";
+      exitBtn.className = "sg-mob-btn";
+      exitBtn.textContent = "← Turmas";
+      exitBtn.addEventListener("click", () => {
+        closeMobileDrawers();
+        const nativeExit =
+          document.querySelector('#menuTurmaVirtual a[onclick*="voltarPortalDiscente"]') ||
+          document.querySelector('#menuTurmaVirtual a[title*="Sair"]') ||
+          document.querySelector('#menuTurmaVirtual a[title*="Trocar"]') ||
+          document.querySelector('a[href*="verPortalDiscente"]');
+        if (nativeExit) {
+          nativeExit.click();
+        } else {
+          window.location.href = "/sigaa/verPortalDiscente.do";
+        }
+      });
+      rightWrap.appendChild(exitBtn);
+    } else if (hasProfile) {
+      const profileBtn = document.createElement("button");
+      profileBtn.type = "button";
+      profileBtn.className = "sg-mob-btn";
+      profileBtn.textContent = "Perfil";
+      profileBtn.addEventListener("click", () => {
+        const wasOpen = document.body.classList.contains("sg-mob-profile-open");
+        closeMobileDrawers();
+        if (!wasOpen) document.body.classList.add("sg-mob-profile-open");
+      });
+      rightWrap.appendChild(profileBtn);
+    }
+
+    bar.appendChild(menuBtn);
+    bar.appendChild(titleEl);
+    bar.appendChild(rightWrap);
+    document.body.prepend(bar);
+
+    // Drawer de navegação para páginas do Portal (não Turma Virtual)
+    if (!isTv && !document.getElementById("sg-mob-drawer")) {
+      const drawer = document.createElement("nav");
+      drawer.id = "sg-mob-drawer";
+      drawer.className = "sg-mob-drawer";
+      drawer.setAttribute("aria-label", "Navegação principal");
+
+      const drawerHead = document.createElement("div");
+      drawerHead.className = "sg-mob-drawer-head";
+      const userName = (document.querySelector("#info-usuario .usuario span, #info-usuario .usuario")?.textContent || "Menu")
+        .replace(/\s+/g, " ")
+        .trim();
+      drawerHead.innerHTML = `<span class="sg-mob-drawer-user"></span><button type="button" class="sg-mob-drawer-close" aria-label="Fechar">×</button>`;
+      drawerHead.querySelector(".sg-mob-drawer-user").textContent = userName;
+      drawerHead.querySelector(".sg-mob-drawer-close").addEventListener("click", closeMobileDrawers);
+      drawer.appendChild(drawerHead);
+
+      const bodyWrap = document.createElement("div");
+      bodyWrap.className = "sg-mob-drawer-body";
+
+      // Atalhos do cabeçalho (Alterar vínculo, Módulos, Caixa Postal, Menu Discente, SAIR)
+      const shortcuts = [];
+      const vinculoLink = document.querySelector('a[href*="escolhaVinculo.do"]');
+      if (vinculoLink) shortcuts.push({ label: "Alterar vínculo", el: vinculoLink });
+      for (const a of document.querySelectorAll("#menu-usuario a, #info-sistema .sair-sistema a, #sair-sistema a")) {
+        const lbl = (a.textContent || "").replace(/\s+/g, " ").trim();
+        if (lbl) shortcuts.push({ label: lbl, el: a });
+      }
+
+      if (shortcuts.length) {
+        const sec = document.createElement("div");
+        sec.className = "sg-mob-sec";
+        sec.innerHTML = `<div class="sg-mob-sec-title">Atalhos</div>`;
+        const grid = document.createElement("div");
+        grid.className = "sg-mob-shortcut-grid";
+        for (const sc of shortcuts) {
+          const b = document.createElement("button");
+          b.type = "button";
+          b.className = "sg-mob-shortcut-btn";
+          b.textContent = sc.label;
+          b.addEventListener("click", () => {
+            closeMobileDrawers();
+            sc.el.click();
+          });
+          grid.appendChild(b);
+        }
+        sec.appendChild(grid);
+        bodyWrap.appendChild(sec);
+      }
+
+      // Menu principal (#menu-dropdown JSCookMenu) em acordeão
+      const menuRoot = document.getElementById("menu-dropdown");
+      if (menuRoot) {
+        const catMap = buildThemeOfficeCategoryMap(menuRoot);
+
+        const groups = new Map();
+        for (const tr of menuRoot.querySelectorAll("tr.ThemeOfficeMenuItem")) {
+          const textEl = tr.querySelector(".ThemeOfficeMenuItemText");
+          const lbl = (textEl?.textContent || "").replace(/\s+/g, " ").trim();
+          if (!lbl) continue;
+          const sub = tr.closest(".ThemeOfficeSubMenu");
+          const cat = (sub && catMap.get(sub.id)) || "Outros";
+          if (!groups.has(cat)) groups.set(cat, []);
+          groups.get(cat).push({ label: lbl, tr });
+        }
+
+        if (groups.size) {
+          const sec = document.createElement("div");
+          sec.className = "sg-mob-sec";
+          sec.innerHTML = `<div class="sg-mob-sec-title">Navegação</div>`;
+          for (const [cat, items] of groups.entries()) {
+            const det = document.createElement("details");
+            det.className = "sg-mob-acc";
+            const sum = document.createElement("summary");
+            sum.textContent = `${cat} (${items.length})`;
+            det.appendChild(sum);
+            const list = document.createElement("div");
+            list.className = "sg-mob-acc-list";
+            for (const it of items) {
+              const btn = document.createElement("button");
+              btn.type = "button";
+              btn.className = "sg-mob-acc-item";
+              btn.textContent = it.label;
+              btn.addEventListener("click", () => {
+                closeMobileDrawers();
+                triggerThemeOfficeItem(it.tr);
+              });
+              list.appendChild(btn);
+            }
+            det.appendChild(list);
+            sec.appendChild(det);
+          }
+          bodyWrap.appendChild(sec);
+        }
+      }
+
+      drawer.appendChild(bodyWrap);
+      document.body.appendChild(drawer);
+    }
+
+    // Botão de fechar no topo do drawer de Perfil no mobile
+    const profileEl = document.getElementById("perfil-docente");
+    if (profileEl && !profileEl.querySelector(".sg-mob-profile-head")) {
+      const pHead = document.createElement("div");
+      pHead.className = "sg-mob-profile-head";
+      pHead.innerHTML = `<span>Perfil do Discente</span><button type="button" class="sg-mob-drawer-close" aria-label="Fechar">×</button>`;
+      pHead.querySelector(".sg-mob-drawer-close").addEventListener("click", closeMobileDrawers);
+      profileEl.prepend(pHead);
+    }
+
+    // Fechar drawer da Turma Virtual automaticamente ao clicar em um item da sidebar
+    if (isTv) {
+      const leftSb = document.getElementById("sg-barraEsquerda") || document.getElementById("barraEsquerda");
+      if (leftSb && !leftSb.dataset.sgMobBind) {
+        leftSb.dataset.sgMobBind = "1";
+        leftSb.addEventListener("click", (e) => {
+          if (e.target.closest(".sg-tv-sb-item, .itemMenu a")) {
+            closeMobileDrawers();
+          }
+        });
+      }
+    }
+  };
+
   /* ========================================================================
      6. Orquestração & Configurações
      ======================================================================== */
@@ -2029,9 +2428,12 @@
     if (!settings.enabled || isPrintablePage()) {
       syncCss(false);
       cleanupConvertedSidebar();
+      closeMobileDrawers();
       return;
     }
     enhanceTopMenuToSidebar();
+    initMobileChrome();
+    enhanceSipacPendingSignatures();
     enhanceVerTurmasAnteriores();
     enhanceQuickSwitchVinculo();
     fixPortalForumTables();
