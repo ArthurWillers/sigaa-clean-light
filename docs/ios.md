@@ -7,18 +7,6 @@ URL direta do script:
 https://raw.githubusercontent.com/ArthurWillers/sigaa-clean-light/main/userscript/sigaa-clean.user.js
 ```
 
-```mermaid
-flowchart TD
-    A[Instalar app 'Userscripts' na App Store] --> B[Abrir Userscripts e definir pasta padrão<br/>ex.: No Meu iPhone/Userscripts]
-    B --> C[Ajustes > Apps > Safari > Extensões > Userscripts<br/>Ativar extensão e permitir no domínio do SIG]
-    C --> D[Criar Atalho no app Atalhos / Shortcuts]
-    D --> E[Ação: Obter Conteúdo de URL<br/>URL Raw do sigaa-clean.user.js]
-    E --> F[Ação: Definir Nome / Set Name<br/>Nome: sigaa-clean.user.js<br/>Não Incluir Extensão: On]
-    F --> G[Ação: Salvar Arquivo / Save File<br/>Entrada: Item Renomeado<br/>Perguntar Onde Salvar: Off<br/>Destino: pasta Userscripts<br/>Subcaminho: em branco<br/>Substituir se Existir: On]
-    G --> H[Opcional: Adicionar à Tela de Início ou<br/>criar Automação por horário]
-    H --> I[Pronto: Script ativo no Safari e atualizável com 1 toque]
-```
-
 ---
 
 ## 1. Instalar o gerenciador Userscripts
@@ -83,8 +71,25 @@ O `raw.githubusercontent.com` costuma manter cache por cerca de 5 minutos. Para 
 
 ## 5. Testar no Safari
 
-1. Abra `https://sig.iffarroupilha.edu.br/sigaa` no Safari e recarregue a página.
+1. Abra `https://sig.iffarroupilha.edu.br/sigaa/?modo=classico` no Safari e recarregue a página.
 2. Toque no ícone de extensões na barra de endereço do Safari e confirme que **Userscripts** mostra **SIG Clean** ativo.
+
+---
+
+## 6. Como colocar o SIGAA na Tela de Início sem cair no Modo Mobile
+
+Se você usar o **Adicionar à Tela de Início (Add to Home Screen)** direto pelo Safari, o iOS abre o site em um modo isolado **sem carregar extensões** (desativando o Userscripts) e o servidor do SIGAA redireciona o iPhone para o **Modo Mobile** antigo.
+
+Para abrir o SIGAA pela Tela de Início **já no Safari, com o SIG Clean ativo e no Modo Clássico**:
+
+1. Abra o app **Atalhos (Shortcuts)** e toque em **`+`**.
+2. Adicione a ação **Abrir URLs (Open URLs)** com o endereço:
+   ```text
+   https://sig.iffarroupilha.edu.br/sigaa/?modo=classico
+   ```
+3. Toque no nome/seta do atalho → **Adicionar à Tela de Início (Add to Home Screen)** (você pode até colocar o nome `SIGAA` e escolher um ícone/cor).
+
+> Sempre que tocar nesse ícone na Tela de Início, ele abrirá direto no **Safari** com a extensão ativa e forçando o layout clássico.
 
 ---
 

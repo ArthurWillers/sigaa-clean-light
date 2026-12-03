@@ -1839,6 +1839,17 @@ const SG_INLINE_CSS = "@import url(\"https://fonts.googleapis.com/css2?family=In
   };
 
   const syncPortalNews = () => {
+    if (settings.enabled && settings.hideOfficialMobile) {
+      const p = (window.location.pathname || "").toLowerCase();
+      if (p.startsWith("/sigaa/mobile") && !sessionStorage.getItem("sg_mob_redirected")) {
+        try {
+          sessionStorage.setItem("sg_mob_redirected", "1");
+        } catch {}
+        window.location.replace("/sigaa/?modo=classico");
+        return;
+      }
+    }
+
     const news = document.getElementById("noticias-portal");
     if (news) {
       news.style.display = settings.enabled && settings.hideNews ? "none" : "";

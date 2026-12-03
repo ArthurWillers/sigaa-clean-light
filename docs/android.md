@@ -7,15 +7,6 @@ URL direta do script:
 https://raw.githubusercontent.com/ArthurWillers/sigaa-clean-light/main/userscript/sigaa-clean.user.js
 ```
 
-```mermaid
-flowchart TD
-    A[Usar navegador Android com suporte a extensões<br/>ex.: Firefox ou Edge] --> B[Instalar Violentmonkey ou Tampermonkey<br/>pela loja de extensões do navegador]
-    B --> C[Abrir a URL Raw do sigaa-clean.user.js no navegador]
-    C --> D[Confirmar instalação na tela da extensão]
-    D --> E[Atualização automática via @updateURL e @downloadURL]
-    E --> F[Pronto: Script ativo e atualizado automaticamente]
-```
-
 ---
 
 ## 1. Escolha um navegador com suporte a extensões
