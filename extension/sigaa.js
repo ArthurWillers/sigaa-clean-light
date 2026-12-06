@@ -770,8 +770,52 @@
      ======================================================================== */
 
   const ACAD_CACHE_KEY = "sg_academic_cache";
+  const ACAD_IDB_NAME = "sg_clean_store";
   let acadAbort = null;
   let acadBackdrop = null;
+
+  const openAcadIdb = () => new Promise((resolve) => {
+    if (typeof indexedDB === "undefined") { resolve(null); return; }
+    try {
+      const req = indexedDB.open(ACAD_IDB_NAME, 1);
+      req.onupgradeneeded = () => {
+        if (!req.result.objectStoreNames.contains("kv")) req.result.createObjectStore("kv");
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => resolve(null);
+    } catch {
+      resolve(null);
+    }
+  });
+
+  const readAcadIdb = async () => {
+    const db = await openAcadIdb();
+    if (!db) return null;
+    return new Promise((resolve) => {
+      try {
+        const tx = db.transaction("kv", "readonly");
+        const getReq = tx.objectStore("kv").get(ACAD_CACHE_KEY);
+        getReq.onsuccess = () => { db.close(); resolve(getReq.result || null); };
+        getReq.onerror = () => { db.close(); resolve(null); };
+      } catch {
+        db.close();
+        resolve(null);
+      }
+    });
+  };
+
+  const writeAcadIdb = async (cache) => {
+    const db = await openAcadIdb();
+    if (!db) return;
+    try {
+      const tx = db.transaction("kv", "readwrite");
+      tx.objectStore("kv").put(cache, ACAD_CACHE_KEY);
+      tx.oncomplete = () => db.close();
+      tx.onerror = () => db.close();
+    } catch {
+      db.close();
+    }
+  };
 
   const loadAcadCache = (cb) => {
     const readLocal = () => {
@@ -782,18 +826,32 @@
         return null;
       }
     };
+    const fallbackRead = () => {
+      const local = readLocal();
+      if (local?.courses?.length) {
+        cb(local);
+        return;
+      }
+      readAcadIdb().then((idbVal) => {
+        if (idbVal?.courses?.length) {
+          try { localStorage.setItem(ACAD_CACHE_KEY, JSON.stringify(idbVal)); } catch {}
+        }
+        cb(idbVal || local);
+      });
+    };
     if (typeof chrome !== "undefined" && chrome.storage?.local) {
       try {
         chrome.storage.local.get([ACAD_CACHE_KEY], (res) => {
           const val = res?.[ACAD_CACHE_KEY];
-          cb(val?.courses?.length ? val : readLocal());
+          if (val?.courses?.length) cb(val);
+          else fallbackRead();
         });
         return;
       } catch {
-        // fallback para localStorage
+        // fallback para localStorage / IndexedDB
       }
     }
-    cb(readLocal());
+    fallbackRead();
   };
 
   const saveAcadCache = (cache) => {
@@ -802,6 +860,7 @@
     } catch {
       // ignore quota errors
     }
+    writeAcadIdb(cache);
     if (typeof chrome !== "undefined" && chrome.storage?.local) {
       try {
         chrome.storage.local.set({ [ACAD_CACHE_KEY]: cache });
@@ -1387,7 +1446,10 @@
           const keys = Array.from(varMap.keys()).sort((a, b) => b.length - a.length);
           for (const key of keys) {
             const esc = key.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-            expr = expr.replace(new RegExp(`(?<![\\w.])${esc}(?![\\w.])`, "gi"), String(varMap.get(key)));
+            expr = expr.replace(
+              new RegExp(`(^|[^\\w.])${esc}(?=[^\\w.]|$)`, "gi"),
+              (_, pre) => `${pre}${varMap.get(key)}`,
+            );
           }
 
           const val = evalSafeArithmetic(expr);
@@ -1423,7 +1485,14 @@
       };
 
       const officialNfsa = nfsaPair ? parseBrNum(nfsaPair.value) : null;
-      const formulaResult = officialNfsa === null ? computeFromFormula(course.grades.pairs) : null;
+      let formulaResult = null;
+      if (officialNfsa === null) {
+        try {
+          formulaResult = computeFromFormula(course.grades.pairs);
+        } catch {
+          formulaResult = null;
+        }
+      }
 
       if (officialNfsa !== null) {
         const calc = document.createElement("div");
