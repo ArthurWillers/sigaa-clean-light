@@ -78,6 +78,7 @@ body {
 
 body:not(.ui-layout-container):not(:has(.ui-layout-pane)) #container {
   min-height: 100vh !important;
+  min-height: 100dvh !important;
   display: flex !important;
   flex-direction: column !important;
 }
@@ -86,6 +87,7 @@ body:not(.ui-layout-container):not(:has(.ui-layout-pane)) #container > #conteudo
   flex: 1 0 auto !important;
 }
 
+body:not(.ui-layout-container):not(:has(.ui-layout-pane)) > br,
 body:not(.ui-layout-container):not(:has(.ui-layout-pane)) #container > br {
   display: none !important;
 }
@@ -911,6 +913,11 @@ td.painel {
 
 td.painel.sistemaAtual {
   border-color: #d9cf82 !important;
+}
+
+body:has(.logon) tr:has(> td.azulMedio),
+body:has(.logon) td.azulMedio {
+  display: none !important;
 }
 
 /* ==========================================================================
