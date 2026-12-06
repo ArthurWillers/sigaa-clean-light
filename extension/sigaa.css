@@ -3037,6 +3037,40 @@ table.participantes tr td {
     display: none !important;
   }
 
+  body:has(.logon) #conteudo,
+  body:has(.logon) #conteudo *:has(> .logon) {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 10px !important;
+  }
+
+  body:has(.logon) #conteudo > br,
+  body:has(.logon) #conteudo > .clear {
+    display: none !important;
+  }
+
+  body:has(.logon) #conteudo > div[style*="EFF3FA"],
+  body:has(.logon) #conteudo > div[style*="eff3fa"],
+  body:has(.logon) .descricaoOperacao,
+  body:has(.logon) #conteudo > *:has(.descricaoOperacao):not(:has(.logon)):not(:has(td.painel)) {
+    order: -3 !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+    margin: 0 !important;
+  }
+
+  body:has(.logon) #conteudo > div[style*="EFF3FA"] p,
+  body:has(.logon) #conteudo > div[style*="eff3fa"] p {
+    width: 100% !important;
+    margin: 2px 0 !important;
+  }
+
+  body:has(.logon) .logon,
+  body:has(.logon) #conteudo > *:has(.logon) {
+    order: -2 !important;
+    margin: 0 !important;
+  }
+
   body:has(.logon) #conteudo > div[style*="width: 645px"],
   body:has(.logon) #conteudo > div[style*="width:645px"],
   body:has(.logon) #conteudo div[style*="width: 645px"],
@@ -3045,6 +3079,7 @@ table.participantes tr td {
     max-width: 100% !important;
     box-sizing: border-box !important;
     padding: 0 4px !important;
+    margin: 0 !important;
   }
 
   /* Grade 2x3 para os 6 sistemas (SIGAA, SIPAC, SIGGP, SIGPP, SIGED, SIGAdmin) */
@@ -3067,8 +3102,8 @@ table.participantes tr td {
     align-items: center !important;
     justify-content: center !important;
     width: auto !important;
-    min-height: 58px !important;
-    padding: 8px 6px !important;
+    min-height: 48px !important;
+    padding: 6px !important;
     box-sizing: border-box !important;
     text-align: center !important;
     font-size: 12px !important;
@@ -3083,7 +3118,7 @@ table.participantes tr td {
   .logon form {
     width: 100% !important;
     box-sizing: border-box !important;
-    padding: 14px 12px !important;
+    padding: 12px !important;
   }
 
   .logon table {
