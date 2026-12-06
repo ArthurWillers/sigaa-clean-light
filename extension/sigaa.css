@@ -3161,6 +3161,11 @@ table.participantes tr td {
     padding: 6px 0 !important;
   }
 
+  body:has(.logon) #conteudo > table:not(:has(td.painel)) > tbody > tr:has(> td.azulMedio),
+  body:has(.logon) #conteudo > table:not(:has(td.painel)) > tbody > tr > td.azulMedio {
+    display: none !important;
+  }
+
   /* Oculta atalho do "Modo Mobile | Modo Clássico" oficial do SIGAA (controlável pelo popup) */
 
   /* Trava rolagem do fundo quando qualquer drawer mobile estiver aberto (por último para vencer #baseLayout) */
