@@ -587,6 +587,13 @@ const SG_INLINE_CSS = "@import url(\"https://fonts.googleapis.com/css2?family=In
       .replace(/[\u0300-\u036f]/g, "")
       .toLowerCase();
 
+  // Prototype.js do SIGAA sobrescreve Array.prototype.reduce no contexto da página
+  const sumBy = (arr, fn) => {
+    let total = 0;
+    for (const item of arr) total += fn(item);
+    return total;
+  };
+
   const collectCommandItems = () => {
     const items = [];
     const seen = new Set();
@@ -1016,7 +1023,7 @@ const SG_INLINE_CSS = "@import url(\"https://fonts.googleapis.com/css2?family=In
           let methodLabel = "";
           let formula = "";
           if (tipo === "P") {
-            const somaPesos = evals.reduce((s, e) => s + e.peso, 0);
+            const somaPesos = sumBy(evals, (e) => e.peso);
             methodLabel = "Média Ponderada";
             formula = `(${evals.map((e) => `(${e.abrev} * ${e.peso})`).join(" + ")})/${somaPesos}`;
           } else if (tipo === "A") {
@@ -1465,7 +1472,7 @@ const SG_INLINE_CSS = "@import url(\"https://fonts.googleapis.com/css2?family=In
               (p) => p.label.startsWith(`${prefix} · `) && !/·\s*Nota$/i.test(p.label),
             );
             if (!semEvals.length) return 0;
-            const sum = semEvals.reduce((acc, p) => acc + (parseBrNum(p.value) ?? 0), 0);
+            const sum = sumBy(semEvals, (p) => parseBrNum(p.value) ?? 0);
             const maxVals = semEvals
               .map((p) => {
                 const mm = /M[áa]x:\s*([0-9]+(?:[.,][0-9]+)?)/i.exec(p.tooltip || "");
@@ -1545,7 +1552,7 @@ const SG_INLINE_CSS = "@import url(\"https://fonts.googleapis.com/css2?family=In
                 })
                 .filter((n) => n !== null);
               if (maxVals.length === evalCols.length && maxVals.length > 0) {
-                sumMax = maxVals.reduce((a, b) => a + b, 0);
+                sumMax = sumBy(maxVals, (n) => n);
               }
             }
             let missingOne = null;
@@ -1563,7 +1570,7 @@ const SG_INLINE_CSS = "@import url(\"https://fonts.googleapis.com/css2?family=In
         }
 
         if (!filled.length) return null;
-        const sum = filled.reduce((acc, p) => acc + parseBrNum(p.value), 0);
+        const sum = sumBy(filled, (p) => parseBrNum(p.value));
         if (/M[ée]dia\s+Aritm[ée]tica/i.test(tip)) {
           const value = sum / evalCols.length;
           return { value, formula: "Média Aritmética", missingOne: buildMissingOne(value, 1 / evalCols.length, false) };
@@ -2253,15 +2260,9 @@ const SG_INLINE_CSS = "@import url(\"https://fonts.googleapis.com/css2?family=In
       }
 
       // Alinha contagem de colunas do thead com o tbody (remove th vazio ou reduz colspan)
-      const maxBodyCols = Math.max(
-        ...bodyRows.map((tr) =>
-          Array.from(tr.children).reduce((s, c) => s + (parseInt(c.getAttribute("colspan") || "1", 10) || 1), 0)
-        )
-      );
-      let headCols = Array.from(headRow.children).reduce(
-        (s, c) => s + (parseInt(c.getAttribute("colspan") || "1", 10) || 1),
-        0
-      );
+      const countColSpan = (row) => sumBy(row.children, (c) => parseInt(c.getAttribute("colspan") || "1", 10) || 1);
+      const maxBodyCols = Math.max(...bodyRows.map(countColSpan));
+      let headCols = countColSpan(headRow);
 
       while (headCols > maxBodyCols && headRow.lastElementChild) {
         const last = headRow.lastElementChild;
