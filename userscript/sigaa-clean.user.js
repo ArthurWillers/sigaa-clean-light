@@ -5,7 +5,8 @@
 // @description  Tipografia Inter, cantos retos, busca rápida (Ctrl+K), notas e frequência por turma, drag & drop e calendário para o SIG (IFFar).
 // @author       ArthurWillers
 // @match        https://sig.iffarroupilha.edu.br/*
-// @grant        none
+// @grant        GM.getValue
+// @grant        GM.setValue
 // @run-at       document-start
 // @updateURL    https://raw.githubusercontent.com/ArthurWillers/sigaa-clean-light/main/userscript/sigaa-clean.user.js
 // @downloadURL  https://raw.githubusercontent.com/ArthurWillers/sigaa-clean-light/main/userscript/sigaa-clean.user.js
@@ -875,16 +876,38 @@ const SG_INLINE_CSS = "@import url(\"https://fonts.googleapis.com/css2?family=In
         // fallback para localStorage / IndexedDB
       }
     }
+    if (typeof GM !== "undefined" && typeof GM.getValue === "function") {
+      try {
+        GM.getValue(ACAD_CACHE_KEY, null)
+          .then((raw) => {
+            const val = typeof raw === "string" ? JSON.parse(raw) : raw;
+            if (val?.courses?.length) cb(val);
+            else fallbackRead();
+          })
+          .catch(fallbackRead);
+        return;
+      } catch {
+        // fallback para localStorage / IndexedDB
+      }
+    }
     fallbackRead();
   };
 
   const saveAcadCache = (cache) => {
+    const serialized = JSON.stringify(cache);
     try {
-      localStorage.setItem(ACAD_CACHE_KEY, JSON.stringify(cache));
+      localStorage.setItem(ACAD_CACHE_KEY, serialized);
     } catch {
       // ignore quota errors
     }
     writeAcadIdb(cache);
+    if (typeof GM !== "undefined" && typeof GM.setValue === "function") {
+      try {
+        Promise.resolve(GM.setValue(ACAD_CACHE_KEY, serialized)).catch(() => {});
+      } catch {
+        // ignore GM storage errors
+      }
+    }
     if (typeof chrome !== "undefined" && chrome.storage?.local) {
       try {
         chrome.storage.local.set({ [ACAD_CACHE_KEY]: cache });

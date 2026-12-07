@@ -858,16 +858,38 @@
         // fallback para localStorage / IndexedDB
       }
     }
+    if (typeof GM !== "undefined" && typeof GM.getValue === "function") {
+      try {
+        GM.getValue(ACAD_CACHE_KEY, null)
+          .then((raw) => {
+            const val = typeof raw === "string" ? JSON.parse(raw) : raw;
+            if (val?.courses?.length) cb(val);
+            else fallbackRead();
+          })
+          .catch(fallbackRead);
+        return;
+      } catch {
+        // fallback para localStorage / IndexedDB
+      }
+    }
     fallbackRead();
   };
 
   const saveAcadCache = (cache) => {
+    const serialized = JSON.stringify(cache);
     try {
-      localStorage.setItem(ACAD_CACHE_KEY, JSON.stringify(cache));
+      localStorage.setItem(ACAD_CACHE_KEY, serialized);
     } catch {
       // ignore quota errors
     }
     writeAcadIdb(cache);
+    if (typeof GM !== "undefined" && typeof GM.setValue === "function") {
+      try {
+        Promise.resolve(GM.setValue(ACAD_CACHE_KEY, serialized)).catch(() => {});
+      } catch {
+        // ignore GM storage errors
+      }
+    }
     if (typeof chrome !== "undefined" && chrome.storage?.local) {
       try {
         chrome.storage.local.set({ [ACAD_CACHE_KEY]: cache });

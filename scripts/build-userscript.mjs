@@ -18,7 +18,8 @@ const header = `// ==UserScript==
 // @description  Tipografia Inter, cantos retos, busca rápida (Ctrl+K), notas e frequência por turma, drag & drop e calendário para o SIG (IFFar).
 // @author       ArthurWillers
 // @match        https://sig.iffarroupilha.edu.br/*
-// @grant        none
+// @grant        GM.getValue
+// @grant        GM.setValue
 // @run-at       document-start
 // @updateURL    ${raw}
 // @downloadURL  ${raw}
