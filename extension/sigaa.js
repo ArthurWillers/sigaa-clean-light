@@ -1219,7 +1219,10 @@
       <div class="sg-acad-modal" role="dialog" aria-label="Notas e Frequência">
         <div class="sg-acad-modal-head">
           <span class="sg-acad-modal-title"></span>
-          <button type="button" class="sg-acad-modal-close" aria-label="Fechar">×</button>
+          <div class="sg-acad-modal-actions">
+            <button type="button" class="sg-acad-btn sg-acad-modal-refresh">Atualizar</button>
+            <button type="button" class="sg-acad-modal-close" aria-label="Fechar">×</button>
+          </div>
         </div>
         <div class="sg-acad-modal-body"></div>
       </div>
@@ -1228,6 +1231,8 @@
 
     const closeModal = (e) => {
       if (e) e.stopPropagation();
+      acadBackdrop._refreshAbort?.abort();
+      acadBackdrop._refreshAbort = null;
       acadBackdrop.classList.remove("is-open");
     };
     acadBackdrop.querySelector(".sg-acad-modal-close").addEventListener("click", closeModal);
@@ -1245,6 +1250,48 @@
     closeMobileDrawers();
     const backdrop = ensureAcadModal();
     backdrop.querySelector(".sg-acad-modal-title").textContent = course.name;
+    const refreshBtn = backdrop.querySelector(".sg-acad-modal-refresh");
+    const courseLink = Array.from(
+      document.querySelectorAll('#turmas-portal td.descricao a[onclick*="jsfcljs"]'),
+    ).find((a) => normalizeText(a.textContent) === normalizeText(course.name));
+    refreshBtn.style.display = courseLink ? "inline-block" : "none";
+    refreshBtn.disabled = Boolean(acadAbort);
+    refreshBtn.textContent = "Atualizar";
+    refreshBtn.onclick = async () => {
+      if (!courseLink || acadAbort) return;
+      backdrop._refreshAbort?.abort();
+      const ctrl = new AbortController();
+      backdrop._refreshAbort = ctrl;
+      refreshBtn.disabled = true;
+      refreshBtn.textContent = "Atualizando...";
+      try {
+        const updated = await collectCourse(courseLink, ctrl.signal);
+        if (!updated || ctrl.signal.aborted) return;
+        loadAcadCache((prev) => {
+          const list = Array.isArray(prev?.courses) ? [...prev.courses] : [];
+          const idx = list.findIndex((c) => normalizeText(c.name) === normalizeText(updated.name));
+          if (idx >= 0) list[idx] = updated;
+          else list.push(updated);
+          const nextCache = { updatedAt: new Date().toISOString(), courses: list };
+          saveAcadCache(nextCache);
+          renderAcadBadges(nextCache);
+        });
+        if (backdrop.classList.contains("is-open")) {
+          openAcadModal(updated);
+        }
+      } catch (err) {
+        if (err?.name !== "AbortError") {
+          refreshBtn.textContent = "Erro ao atualizar";
+          setTimeout(() => {
+            if (refreshBtn.textContent === "Erro ao atualizar") refreshBtn.textContent = "Atualizar";
+          }, 2000);
+        }
+      } finally {
+        if (backdrop._refreshAbort === ctrl) backdrop._refreshAbort = null;
+        refreshBtn.disabled = Boolean(acadAbort);
+        if (refreshBtn.textContent === "Atualizando...") refreshBtn.textContent = "Atualizar";
+      }
+    };
     const body = backdrop.querySelector(".sg-acad-modal-body");
     body.innerHTML = "";
     body.scrollTop = 0;
@@ -1432,27 +1479,44 @@
             && !/^unid\.\s*\d+$/i.test(p.label),
         );
         const filled = evalCols.filter((p) => parseBrNum(p.value) !== null);
+        const shortName = (label) => label.replace(/^Unid\.\s*\d+\s*·\s*/i, "").trim();
+        const missingCol = evalCols.length - filled.length === 1
+          ? evalCols.find((p) => parseBrNum(p.value) === null)
+          : null;
+        const buildMissingOne = (value, slope, isSum) => {
+          if (!missingCol || !(slope > 0)) return null;
+          const short = shortName(missingCol.label);
+          const sameShort = evalCols.filter((p) => shortName(p.label).toLowerCase() === short.toLowerCase()).length;
+          const label = sameShort === 1 && short ? short : missingCol.label;
+          const mm = /M[áa]x:\s*([0-9]+(?:[.,][0-9]+)?)/i.exec(missingCol.tooltip || "");
+          const parsedMax = mm ? parseBrNum(mm[1]) : null;
+          const maxGrade = parsedMax !== null ? parsedMax : (isSum ? null : 10);
+          return { label, need: (7 - value) / slope, maxGrade, isSum };
+        };
 
         if (m) {
           const varMap = new Map();
           for (const p of pairs) {
-            const short = p.label.replace(/^Unid\.\s*\d+\s*·\s*/i, "").trim().toLowerCase();
+            const short = shortName(p.label).toLowerCase();
             if (!short) continue;
             const num = parseBrNum(p.value);
             varMap.set(short, num !== null ? num : 0);
           }
 
-          let expr = m[1].replace(/,/g, ".").replace(/\s+/g, " ").trim();
-          const keys = Array.from(varMap.keys()).sort((a, b) => b.length - a.length);
-          for (const key of keys) {
-            const esc = key.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-            expr = expr.replace(
-              new RegExp(`(^|[^\\w.])${esc}(?=[^\\w.]|$)`, "gi"),
-              (_, pre) => `${pre}${varMap.get(key)}`,
-            );
-          }
+          const replaceVars = (rawExpr, map) => {
+            let expr = rawExpr.replace(/,/g, ".").replace(/\s+/g, " ").trim();
+            const keys = Array.from(map.keys()).sort((a, b) => b.length - a.length);
+            for (const key of keys) {
+              const esc = key.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+              expr = expr.replace(
+                new RegExp(`(^|[^\\w.])${esc}(?=[^\\w.]|$)`, "gi"),
+                (_, pre) => `${pre}${map.get(key)}`,
+              );
+            }
+            return expr;
+          };
 
-          const val = evalSafeArithmetic(expr);
+          const val = evalSafeArithmetic(replaceVars(m[1], varMap));
           if (val !== null) {
             const isSum = /Soma/i.test(tip);
             let sumMax = null;
@@ -1467,21 +1531,37 @@
                 sumMax = maxVals.reduce((a, b) => a + b, 0);
               }
             }
-            return { value: val, formula: m[1].trim(), isSum, sumMax };
+            let missingOne = null;
+            if (missingCol) {
+              const missingKey = shortName(missingCol.label).toLowerCase();
+              if (varMap.has(missingKey)) {
+                const varMap1 = new Map(varMap);
+                varMap1.set(missingKey, 1);
+                const val1 = evalSafeArithmetic(replaceVars(m[1], varMap1));
+                if (val1 !== null) missingOne = buildMissingOne(val, val1 - val, isSum);
+              }
+            }
+            return { value: val, formula: m[1].trim(), isSum, sumMax, missingOne };
           }
         }
 
         if (!filled.length) return null;
         const sum = filled.reduce((acc, p) => acc + parseBrNum(p.value), 0);
         if (/M[ée]dia\s+Aritm[ée]tica/i.test(tip)) {
-          return { value: sum / evalCols.length, formula: "Média Aritmética" };
+          const value = sum / evalCols.length;
+          return { value, formula: "Média Aritmética", missingOne: buildMissingOne(value, 1 / evalCols.length, false) };
         }
         if (/Soma/i.test(tip)) {
-          return { value: sum, formula: "Soma das notas" };
+          return { value: sum, formula: "Soma das notas", missingOne: buildMissingOne(sum, 1, true) };
         }
         const isAvg = sum > 10
           || (evalCols.length > 1 && filled.some((p) => /M[áa]x:\s*10(?:[.,]0+)?\b/i.test(p.tooltip || "")));
-        return { value: isAvg ? sum / evalCols.length : sum, formula: isAvg ? "Média" : "Soma" };
+        const value = isAvg ? sum / evalCols.length : sum;
+        return {
+          value,
+          formula: isAvg ? "Média" : "Soma",
+          missingOne: buildMissingOne(value, isAvg ? 1 / evalCols.length : 1, !isAvg),
+        };
       };
 
       const officialNfsa = nfsaPair ? parseBrNum(nfsaPair.value) : null;
@@ -1506,12 +1586,25 @@
         if (v >= 7) {
           calc.className = "sg-acad-calc is-good";
           calc.textContent = `NFSA atual (com 0 no resto): ${fmtBr(v)} (≥ 7,0) — já aprovado direto.`;
-        } else if (ne > 10) {
-          calc.className = "sg-acad-calc is-bad";
-          calc.textContent = `NFSA atual (com 0 no resto): ${fmtBr(v)} · Faltam ${fmtBr(falta7)} para 7,0 · Com essa NFSA, nem 10,0 no exame atinge NFPE 5,0.`;
         } else {
-          calc.className = "sg-acad-calc is-warn";
-          calc.textContent = `NFSA atual (com 0 no resto): ${fmtBr(v)} · Faltam ${fmtBr(falta7)} para 7,0 · No exame precisa de ${fmtBr(Math.max(0, ne))} (NFPE ≥ 5,0).`;
+          let missingNote = "";
+          const mo = formulaResult.missingOne;
+          if (mo && (!mo.isSum || mo.maxGrade !== null)) {
+            if (mo.maxGrade !== null && mo.need > mo.maxGrade) {
+              missingNote = ` · Em ${mo.label} precisaria de ${fmtBr(mo.need)} (máx ${fmtBr(mo.maxGrade)})`;
+            } else if (mo.maxGrade !== null) {
+              missingNote = ` · Em ${mo.label} precisa de ${fmtBr(Math.max(0, mo.need))} (de ${fmtBr(mo.maxGrade)})`;
+            } else {
+              missingNote = ` · Em ${mo.label} precisa de ${fmtBr(Math.max(0, mo.need))}`;
+            }
+          }
+          if (ne > 10) {
+            calc.className = "sg-acad-calc is-bad";
+            calc.textContent = `NFSA atual (com 0 no resto): ${fmtBr(v)} · Faltam ${fmtBr(falta7)} para 7,0${missingNote} · Com essa NFSA, nem 10,0 no exame atinge NFPE 5,0.`;
+          } else {
+            calc.className = "sg-acad-calc is-warn";
+            calc.textContent = `NFSA atual (com 0 no resto): ${fmtBr(v)} · Faltam ${fmtBr(falta7)} para 7,0${missingNote} · No exame precisa de ${fmtBr(Math.max(0, ne))} (NFPE ≥ 5,0).`;
+          }
         }
         if (formulaResult.isSum && formulaResult.sumMax !== null && formulaResult.sumMax < 9.99) {
           const rest10 = Math.max(0, 10 - formulaResult.sumMax);
@@ -1724,6 +1817,72 @@
     }
   };
 
+  const collectCourse = async (link, signal, state = { parallelNotas: true }) => {
+    const name = (link.textContent || "").replace(/\s+/g, " ").trim();
+    const form = link.closest("form");
+    const params = parseJsfCljsParams(link.getAttribute("onclick"));
+    if (!form || !Object.keys(params).length) return null;
+
+    const avaRes = await postJsfForm(document, form, params, signal);
+    const avaDoc = new DOMParser().parseFromString(avaRes.html, "text/html");
+    const avaProgress = parseAvaProgress(avaDoc);
+
+    const freqAction = findTurmaMenuAction(avaDoc, "frequencia");
+    const notasAction = findTurmaMenuAction(avaDoc, "ver notas");
+
+    let freqRes = null;
+    let grades = null;
+
+    if (state.parallelNotas || !freqAction) {
+      const freqPromise = freqAction
+        ? postJsfForm(avaDoc, freqAction.form, freqAction.params, signal)
+        : Promise.resolve(null);
+      const notasPromise = notasAction
+        ? postJsfForm(avaDoc, notasAction.form, notasAction.params, signal).catch(() => null)
+        : Promise.resolve(null);
+      const [fRes, nRes] = await Promise.all([freqPromise, notasPromise]);
+      freqRes = fRes;
+      grades = nRes ? parseGradesReport(nRes.html) : null;
+    } else {
+      freqRes = await postJsfForm(avaDoc, freqAction.form, freqAction.params, signal);
+    }
+
+    let attendance = freqRes ? parseAttendanceReport(freqRes.html) : null;
+
+    // Fallback sequencial se o ViewState paralelo não retornou a tabela de notas (ou foi pulado)
+    if ((!grades || !grades.pairs?.length) && freqRes) {
+      const nextDoc = new DOMParser().parseFromString(freqRes.html, "text/html");
+      const nextNotasAction = findTurmaMenuAction(nextDoc, "ver notas");
+      if (nextNotasAction) {
+        const notasRes = await postJsfForm(nextDoc, nextNotasAction.form, nextNotasAction.params, signal);
+        grades = parseGradesReport(notasRes.html);
+        if (state.parallelNotas && freqAction && notasAction && grades?.pairs?.length) {
+          state.parallelNotas = false;
+        }
+      }
+    }
+
+    if (attendance) {
+      const totalClasses = avaProgress.totalClasses ?? grades?.courseHours ?? null;
+      const taughtClasses = avaProgress.taughtClasses;
+      const remainingClasses = totalClasses != null && taughtClasses != null
+        ? Math.max(0, totalClasses - taughtClasses)
+        : null;
+      const maxAbsences = totalClasses != null ? Math.floor(totalClasses * 0.25) : null;
+      const remainingAbsences = maxAbsences != null ? maxAbsences - attendance.absences : null;
+      attendance = {
+        ...attendance,
+        taughtClasses,
+        totalClasses,
+        remainingClasses,
+        maxAbsences,
+        remainingAbsences,
+      };
+    }
+
+    return { name, grades, attendance };
+  };
+
   const collectAllCourses = async (statusEl, syncBtn, cancelBtn) => {
     const links = Array.from(document.querySelectorAll('#turmas-portal td.descricao a[onclick*="jsfcljs"]'));
     if (!links.length) return;
@@ -1734,6 +1893,7 @@
     cancelBtn.style.display = "inline-block";
 
     const courses = [];
+    const state = { parallelNotas: true };
     try {
       for (let i = 0; i < links.length; i++) {
         if (signal.aborted) break;
@@ -1741,58 +1901,9 @@
         const name = (link.textContent || "").replace(/\s+/g, " ").trim();
         statusEl.textContent = `Coletando ${i + 1}/${links.length}: ${name}...`;
 
-        const form = link.closest("form");
-        const params = parseJsfCljsParams(link.getAttribute("onclick"));
-        if (!form || !Object.keys(params).length) continue;
-
-        const avaRes = await postJsfForm(document, form, params, signal);
-        const avaDoc = new DOMParser().parseFromString(avaRes.html, "text/html");
-        const avaProgress = parseAvaProgress(avaDoc);
-
-        const freqAction = findTurmaMenuAction(avaDoc, "frequencia");
-        const notasAction = findTurmaMenuAction(avaDoc, "ver notas");
-
-        const freqPromise = freqAction
-          ? postJsfForm(avaDoc, freqAction.form, freqAction.params, signal)
-          : Promise.resolve(null);
-
-        const notasPromise = notasAction
-          ? postJsfForm(avaDoc, notasAction.form, notasAction.params, signal).catch(() => null)
-          : Promise.resolve(null);
-
-        const [freqRes, notasResParallel] = await Promise.all([freqPromise, notasPromise]);
-        let attendance = freqRes ? parseAttendanceReport(freqRes.html) : null;
-        let grades = notasResParallel ? parseGradesReport(notasResParallel.html) : null;
-
-        // Fallback sequencial se o ViewState paralelo não retornou a tabela de notas
-        if ((!grades || !grades.pairs?.length) && freqRes) {
-          const nextDoc = new DOMParser().parseFromString(freqRes.html, "text/html");
-          const nextNotasAction = findTurmaMenuAction(nextDoc, "ver notas");
-          if (nextNotasAction) {
-            const notasRes = await postJsfForm(nextDoc, nextNotasAction.form, nextNotasAction.params, signal);
-            grades = parseGradesReport(notasRes.html);
-          }
-        }
-
-        if (attendance) {
-          const totalClasses = avaProgress.totalClasses ?? grades?.courseHours ?? null;
-          const taughtClasses = avaProgress.taughtClasses;
-          const remainingClasses = totalClasses != null && taughtClasses != null
-            ? Math.max(0, totalClasses - taughtClasses)
-            : null;
-          const maxAbsences = totalClasses != null ? Math.floor(totalClasses * 0.25) : null;
-          const remainingAbsences = maxAbsences != null ? maxAbsences - attendance.absences : null;
-          attendance = {
-            ...attendance,
-            taughtClasses,
-            totalClasses,
-            remainingClasses,
-            maxAbsences,
-            remainingAbsences,
-          };
-        }
-
-        courses.push({ name, grades, attendance });
+        const course = await collectCourse(link, signal, state);
+        if (!course) continue;
+        courses.push(course);
         if (!signal.aborted) {
           const partialCache = { updatedAt: new Date().toISOString(), courses: [...courses] };
           saveAcadCache(partialCache);

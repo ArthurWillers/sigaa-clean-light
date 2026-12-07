@@ -1970,6 +1970,20 @@ table.participantes tr td {
   font-size: 13.5px;
   font-weight: 700;
   color: #1e3a6d;
+  flex: 1;
+  min-width: 0;
+}
+
+.sg-acad-modal-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.sg-acad-modal-refresh {
+  padding: 3px 9px;
+  font-size: 11px;
 }
 
 .sg-acad-modal-close {
