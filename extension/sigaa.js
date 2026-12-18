@@ -656,7 +656,9 @@
     if (cmdInitialized) return;
     cmdInitialized = true;
 
-    const isSipac = (window.location.pathname || "").toLowerCase().includes("/sipac/");
+    const isSipac =
+      (window.location.pathname || "").toLowerCase().includes("/sipac/") ||
+      /^SIPAC\b/.test(document.title || "");
     const placeholder = isSipac
       ? "Buscar no SIPAC (ex: assinar, processos, restaurante)..."
       : "Buscar disciplina, tarefa, turma, menu (ex: notas, cálculo)...";
@@ -917,11 +919,16 @@
   };
 
   const fetchDecoded = async (url, options = {}) => {
+    // Timeout prevents a hung POST from leaving acadAbort pending forever.
+    const timeoutSignal = AbortSignal.timeout(20000);
+    const fetchSignal =
+      options.signal && AbortSignal.any ? AbortSignal.any([options.signal, timeoutSignal]) : timeoutSignal;
     const res = await fetch(url, {
       credentials: "include",
       cache: "no-store",
       redirect: "follow",
       ...options,
+      signal: fetchSignal,
     });
     const buf = await res.arrayBuffer();
     const ct = res.headers.get("content-type") || "";
@@ -1923,6 +1930,11 @@
 
     const courses = [];
     const state = { parallelNotas: true };
+    let failures = 0;
+    const prevCache = await new Promise((resolve) => {
+      try { loadAcadCache(resolve); } catch { resolve(null); }
+    });
+    const prevUpdatedAt = prevCache?.updatedAt || new Date(0).toISOString();
     try {
       for (let i = 0; i < links.length; i++) {
         if (signal.aborted) break;
@@ -1930,22 +1942,32 @@
         const name = (link.textContent || "").replace(/\s+/g, " ").trim();
         statusEl.textContent = `Coletando ${i + 1}/${links.length}: ${name}...`;
 
-        const course = await collectCourse(link, signal, state);
+        let course = null;
+        try {
+          course = await collectCourse(link, signal, state);
+        } catch (err) {
+          if (signal.aborted || err?.name === "AbortError") break;
+          failures += 1;
+          continue;
+        }
         if (!course) continue;
         courses.push(course);
         if (!signal.aborted) {
-          const partialCache = { updatedAt: new Date().toISOString(), courses: [...courses] };
+          // Partial saves keep the previous timestamp so a failed burst retries soon.
+          const partialCache = { updatedAt: prevUpdatedAt, courses: [...courses] };
           saveAcadCache(partialCache);
           renderAcadBadges(partialCache);
         }
       }
 
       if (!signal.aborted && courses.length) {
-        const cache = { updatedAt: new Date().toISOString(), courses };
+        const cache = { updatedAt: failures ? prevUpdatedAt : new Date().toISOString(), courses };
         saveAcadCache(cache);
         renderAcadBadges(cache);
         const timeStr = new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
-        statusEl.textContent = `Atualizado às ${timeStr} (${courses.length} turmas)`;
+        statusEl.textContent = failures
+          ? `Atualizado às ${timeStr} (${courses.length} turmas; ${failures} falharam — nova tentativa na próxima visita)`
+          : `Atualizado às ${timeStr} (${courses.length} turmas)`;
       }
     } catch (err) {
       if (err?.name === "AbortError") {
@@ -2033,7 +2055,9 @@
   const syncPortalNews = () => {
     if (settings.enabled && settings.hideOfficialMobile) {
       const p = (window.location.pathname || "").toLowerCase();
-      if (p.startsWith("/sigaa/mobile") && !sessionStorage.getItem("sg_mob_redirected")) {
+      let mobRedirected = false;
+      try { mobRedirected = !!sessionStorage.getItem("sg_mob_redirected"); } catch {}
+      if (p.startsWith("/sigaa/mobile") && !mobRedirected) {
         try {
           sessionStorage.setItem("sg_mob_redirected", "1");
         } catch {}
@@ -2476,8 +2500,12 @@
       document.getElementById("baseLayout") ||
       document.querySelector(".ui-layout-pane, .ui-layout-center, #barraEsquerda, #formMenuDrop")
     );
-    const isSipac = (window.location.pathname || "").toLowerCase().includes("/sipac/");
-    const hasProfile = Boolean(document.getElementById("perfil-docente"));
+    const isSipac =
+      (window.location.pathname || "").toLowerCase().includes("/sipac/") ||
+      /^SIPAC\b/.test(document.title || "");
+    const hasProfile = Boolean(
+      document.getElementById("perfil-docente") || document.getElementById("menu_lateral_direita"),
+    );
     const hasTvRight = Boolean(document.getElementById("barraDireita"));
 
     // Backdrop para fechar drawers ao tocar fora (e bloqueia rolagem no fundo)
@@ -2665,6 +2693,33 @@
           }
           bodyWrap.appendChild(sec);
         }
+      } else if (document.getElementById("modulos")) {
+        // Portal público do SIPAC: menu lateral simples (#modulos .item), sem #menu-dropdown
+        const items = [...document.querySelectorAll("#modulos .item")].filter(
+          (el) => el.offsetParent !== null || el.getBoundingClientRect().height > 0,
+        );
+        if (items.length) {
+          const sec = document.createElement("div");
+          sec.className = "sg-mob-sec";
+          sec.innerHTML = `<div class="sg-mob-sec-title">Navegação</div>`;
+          const list = document.createElement("div");
+          list.className = "sg-mob-acc-list";
+          for (const item of items) {
+            const label = (item.textContent || "").replace(/\s+/g, " ").trim();
+            if (!label) continue;
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "sg-mob-acc-item";
+            btn.textContent = label;
+            btn.addEventListener("click", () => {
+              closeMobileDrawers();
+              triggerThemeOfficeItem(item);
+            });
+            list.appendChild(btn);
+          }
+          sec.appendChild(list);
+          bodyWrap.appendChild(sec);
+        }
       }
 
       drawer.appendChild(bodyWrap);
@@ -2672,7 +2727,7 @@
     }
 
     // Botão de fechar no topo do drawer de Perfil no mobile
-    const profileEl = document.getElementById("perfil-docente");
+    const profileEl = document.getElementById("perfil-docente") || document.getElementById("menu_lateral_direita");
     if (profileEl && !profileEl.querySelector(".sg-mob-profile-head")) {
       const pHead = document.createElement("div");
       pHead.className = "sg-mob-profile-head";
@@ -2778,11 +2833,16 @@
 
     chrome.storage.onChanged.addListener((changes, area) => {
       if (area !== "local") return;
-      for (const [key, change] of Object.entries(changes)) {
-        settings[key] = change.newValue;
+      // Only known settings keys; ignore e.g. sg_academic_cache (written per course).
+      let settingsChanged = false;
+      for (const key of Object.keys(DEFAULTS)) {
+        if (key in changes) {
+          settings[key] = changes[key].newValue ?? DEFAULTS[key];
+          settingsChanged = true;
+        }
       }
       syncCss(settings.enabled && settings.enableCss);
-      if (domInitialized) runEnhancers();
+      if (settingsChanged && domInitialized) runEnhancers();
     });
   } else {
     bootstrap();

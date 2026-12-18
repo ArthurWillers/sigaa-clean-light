@@ -17,6 +17,11 @@
   const keys = Object.keys(DEFAULTS);
   const subOptions = document.getElementById("subOptions");
 
+  const verEl = document.querySelector(".sg-pop-ver");
+  if (verEl && chrome.runtime?.getManifest) {
+    verEl.textContent = `v${chrome.runtime.getManifest().version}`;
+  }
+
   const syncDisabledState = (enabled) => {
     subOptions.classList.toggle("is-disabled", !enabled);
   };

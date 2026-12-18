@@ -1,14 +1,24 @@
 {
   "manifest_version": 3,
   "name": "SIG Clean",
-  "version": "0.5.3",
+  "version": "0.5.8",
   "description": "Tipografia Inter, cantos retos, profundidade sutil, busca rápida (Ctrl+K), painel de notas e frequência por turma, drag & drop de arquivos, calendário e controle na barra para SIGAA, SIPAC e demais sistemas do SIG (IFFar).",
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
   "permissions": [
     "storage"
   ],
   "action": {
     "default_popup": "popup.html",
-    "default_title": "SIG Clean"
+    "default_title": "SIG Clean",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png"
+    }
   },
   "web_accessible_resources": [
     {
